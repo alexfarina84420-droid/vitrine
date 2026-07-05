@@ -5,18 +5,33 @@
 :root {
     --color1: #2EA043;
     --color2: #F4F4F4;
+    --color3: #0D1117;
 }
 
 body {
     margin: 0;
     font-family: Arial;
     line-height: 1.5;
+    background-color: var(--color3);
+}
+
+body.body-frame {
+    background-color: #F4F4F4 !important; /* Force le fond en blanc uniquement dans l'iframe */
+    color: #000000;                       /* Remet le texte en sombre pour qu'il soit lisible */
+}
+
+div.whole-body {
+    background-color: #F4F4F4;
+    max-width: 1250px;
+    margin: 0 auto; /* 0 en haut/bas, et calcul AUTOMATIQUE à gauche/droite pour centrer */
+    box-shadow: 0px 0px 20px 5px rgba(0, 0, 0, 0.5); /* Ombre ajustée pour ton thème sombre */
 }
 
 iframe {
     width: 100%;
     border: none;
-    height: 500px;
+    height: 400px;
+    background-color: transparent;
 }
 
 div.cover {
@@ -102,6 +117,14 @@ a.contact-button:hover {
     overflow: auto;
 }
 
+.section-frame {
+    padding-left: 40px;
+    padding-right: 40px;
+    padding-top: 15px;
+    padding-bottom: 15px;
+    overflow: auto; 
+}
+
 div.section-grise1 {
     background: url(triangle2white.svg) no-repeat center bottom -1px/100%;
     background-color: var(--color2);
@@ -173,7 +196,7 @@ div.barre-verticale {
 }
 
 div.frame {
-    background-color: white;
+    background-color: rgb(255, 255, 255);
     box-shadow: 1px 1px 10px 2px rgba(70, 70, 70, 0.239);
     margin: 30px 50px;
     padding: 20px 30px;
@@ -189,7 +212,12 @@ p.frame-title {
 }
 
 div.frame img {
-        width: 175px;
+    width: 100px;        /* Tu forces la largeur de la boîte */
+    height: 100px;       /* Tu forces la hauteur pour faire un carré parfait */
+    object-fit: cover;   /* MAGIE : L'image se recadre d'elle-même sans s'écraser */
+    object-position: center; /* Centre le recadrage sur ton visage */
+    border-radius: 4px;  /* Ou 50% si tu la veux en cercle */
+    display: block;
 }
 
 div.texte-avec-ligne-verticale-frame {
@@ -257,6 +285,7 @@ img.portfolio {
     img.cover-profile {
         height: 100px;
         margin-left: -85px;
+        margin-top: 100px;
     }
 
     h1 {
@@ -304,20 +333,26 @@ img.portfolio {
         padding-top: 40px;
     }
 
-    div.frame {
-        box-shadow: none;
-        margin: 0px;
-        padding: 0px;
+    .section-frame {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        overflow: auto; 
     }
 
-    div.frame img {
-        width: 140px;
+    div.frame {
+        /* box-shadow: none; */
+        margin: 0px;
+        padding: 0px;
+        font-size: 12px;
     }
 
     p.frame-title {
         padding-top: 0px;
         margin-top: 0px;
         margin-bottom: 5px;
+        font-size: 28px;
     }
 
     div.texte-avec-ligne-verticale-frame {
