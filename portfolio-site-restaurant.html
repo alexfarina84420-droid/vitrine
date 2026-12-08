@@ -1,51 +1,92 @@
 <!DOCTYPE html>
 <html lang="fr">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Site web de restaurant</title>
-        <link rel="stylesheet" href="style.css">
-    </head>
-    <body>
-        <div class="whole-body">
-            <!-- HEADER -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Projet : site web de pizzeria réalisé en Python / Django.">
+    <meta name="theme-color" content="#0d1117">
+    <title>Site web pour un restaurant | Alexandre Farina</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
-            <div class="portfolio-header">
-                <div class="texte-avec-ligne-verticale" style="margin-left: 16px; margin-top: 22px; height: 45px;">
-                    <p class="portfolio-header-title">Alexandre Farina</p>
-                </div>
-                <a class="contact-button" style="margin-top: 26px; position: absolute; right: 20px;" href="mailto:alexfarina84420@proton.me?subject=Contact%20depuis%20site%20web">ME CONTACTER</a>
-            </div>
-
-            <!-- SECTION GRISE TITRE-->
-
-            <div class="section section-grise1">
-                <a class="portfolio-back" href="index.html">Retour</a>
-                <div class="separateur"></div>
-                <div class="portfolio">
-                    <h1>Portfolio</h1>
-                    <h2>Site web pour un restaurant</h2>
-                </div>
-            </div>
-
-            <!-- SECTION CONTENU -->
-            
-            <div class="texte-avec-ligne-verticale" style="margin: 30px 50px 30px 50px;">
-                <p>J'ai réalisé ce projet dans le cadre de ma formation en python (cf. Jonathan Roux - Udemy).<br><br>L'objectif était de pratiquer en python en réalisant d'abord un programme fonctionnel permettant d'afficher les différentes pizzas, les ingrédients, les prix, tout en rendant les modifications futures faciles pour le restaurant.<br><br>Dans un second temps, j'ai appris les bases en HTML et CSS pour donner vie à ce projet, en mettant en forme le menu dans un design moderne et correspondant aux standards attendus dans le milieu de la pizzeria.<br><br><u>Technologies utilisées</u>: <b>HTML, CSS, DJANGO, PYTHON</b></p>
-                <div style="text-align: center;">
-                    <a href="https://alexandrefarina.pythonanywhere.com/"><img class="portfolio" src="pizza_du_sud_miniature.png"></a>
-                    <a href="https://alexandrefarina.pythonanywhere.com/" style="display: block;">Consulter le projet</a>
-                </div>
-            </div>
-
-            <!-- FRAME -->
-            <div class="section">
-                <iframe src="contact-frame.html" scrolling="no"></iframe>
-            </div>
+    <!-- =============================================================
+         EN-TÊTE : identique sur toutes les pages. Les liens du menu
+         ramènent vers les sections de la page d'accueil.
+         ============================================================= -->
+    <header class="entete">
+        <div class="conteneur">
+            <a class="logo" href="index.html">~/alexandre<span>.farina</span></a>
+            <nav aria-label="Menu principal">
+                <ul class="menu">
+                    <li><a href="index.html#apropos">à-propos</a></li>
+                    <li><a href="index.html#parcours">parcours</a></li>
+                    <li><a href="index.html#projets">projets</a></li>
+                    <li><a href="index.html#contact">contact</a></li>
+                </ul>
+            </nav>
         </div>
-    </body>
+    </header>
+
+    <main>
+
+        <!-- =========================================================
+             EN-TÊTE DU PROJET : lien retour, titre, technologies
+             ========================================================= -->
+        <section class="projet-entete">
+            <div class="conteneur">
+                <a class="lien-retour" href="index.html#projets">← cd ../projets</a>
+                <p class="section-label">// portfolio</p>
+                <h1>Site web pour un restaurant</h1>
+                <ul class="etiquettes" aria-label="Technologies utilisées">
+                    <li>HTML</li>
+                    <li>CSS</li>
+                    <li>Django</li>
+                    <li>Python</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             CORPS DU PROJET : description à gauche, visuel à droite
+             ========================================================= -->
+        <section class="section">
+            <div class="conteneur projet-corps">
+                <div class="projet-texte">
+                    <p>J'ai réalisé ce projet dans le cadre de ma formation en Python (cf. Jonathan Roux, Udemy).</p>
+                    <p>L'objectif était de pratiquer Python en réalisant d'abord un programme fonctionnel permettant d'afficher les différentes pizzas, les ingrédients, les prix, tout en rendant les modifications futures faciles pour le restaurant.</p>
+                    <p>Dans un second temps, j'ai appris les bases en HTML et CSS pour donner vie à ce projet, en mettant en forme le menu dans un design moderne et correspondant aux standards attendus dans le milieu de la pizzeria.</p>
+                </div>
+                <div class="projet-visuel">
+                    <a href="https://alexandrefarina.pythonanywhere.com/" target="_blank" rel="noopener"><img src="pizza_du_sud_miniature.png" alt="Aperçu du site de la pizzeria Pizza du Sud"></a>
+                    <a class="bouton bouton-plein" href="https://alexandrefarina.pythonanywhere.com/" target="_blank" rel="noopener">Consulter le projet ↗</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             CONTACT
+             ========================================================= -->
+        <section class="section section-alternee contact" id="contact">
+            <div class="conteneur">
+                <p class="section-label">// contact</p>
+                <h2 class="section-titre">Ce projet vous intéresse ?</h2>
+                <p class="contact-texte">N'hésitez pas à me contacter pour en discuter.</p>
+                <div class="hero-boutons">
+                    <a class="bouton bouton-plein" href="mailto:alexfarina84420@proton.me?subject=Contact%20depuis%20site%20web">Me contacter</a>
+                    <a class="bouton bouton-contour" href="index.html#projets">Voir les autres projets</a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="pied">
+        <div class="conteneur">
+            <p>© Alexandre Farina</p>
+            <p>Fait main en HTML &amp; CSS</p>
+        </div>
+    </footer>
+
+</body>
 </html>
-
-
-
- 
