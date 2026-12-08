@@ -1,0 +1,383 @@
+/* =====================================================================
+   STYLE DE LA PAGE DU JEU GALAXY
+   ---------------------------------------------------------------------
+   Cette page n'utilise pas style.css du portfolio : le jeu a sa propre
+   ambiance (fond spatial, police futuriste) et occupe tout l'écran.
+
+   Organisation :
+     1. Police et variables
+     2. Page et barre du haut
+     3. Zone de jeu (fond + canvas)
+     4. Tableau de score (HUD)
+     5. Boutons d'options (son, plein écran, pause)
+     6. Flèches tactiles
+     7. Menu (START / PAUSE / GAME OVER)
+     8. Message "tourne ton téléphone"
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------------
+   1. POLICE ET VARIABLES
+   Michroma est une police libre (licence SIL OFL, fichier polices/OFL.txt)
+   proche d'Eurostile, la police d'origine du jeu. Elle est hébergée sur
+   le site : aucun appel à un site tiers, et la CSP n'a pas à changer.
+   --------------------------------------------------------------------- */
+@font-face {
+    font-family: "Michroma";
+    src: url("polices/Michroma-Regular.ttf") format("truetype");
+    /* "swap" : en attendant la police, le texte s'affiche avec une
+       police de secours au lieu de rester invisible. */
+    font-display: swap;
+}
+
+:root {
+    --galaxy-police: "Michroma", "Eurostile", "Arial Narrow", sans-serif;
+    --galaxy-violet: #8a5cff;           /* couleur d'accent du jeu */
+    --galaxy-violet-clair: #b79bff;
+    --galaxy-rose: rgba(255, 77, 102, 0.6); /* bouton du menu, comme dans Kivy */
+    --galaxy-bleu: #5fccff;             /* barre de progression */
+    --hauteur-barre: 40px;
+}
+
+
+/* ---------------------------------------------------------------------
+   2. PAGE ET BARRE DU HAUT
+   --------------------------------------------------------------------- */
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: #05040f;
+    color: #fff;
+    font-family: var(--galaxy-police);
+}
+
+body {
+    /* La page est une colonne : la barre en haut, le jeu en dessous
+       qui prend toute la place restante. */
+    display: flex;
+    flex-direction: column;
+    /* "dvh" = hauteur réellement visible, même quand la barre d'adresse
+       du navigateur mobile apparaît ou disparaît. */
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.barre {
+    height: var(--hauteur-barre);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 16px;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+}
+
+.lien-retour {
+    color: var(--galaxy-violet-clair);
+    text-decoration: none;
+}
+
+.lien-retour:hover,
+.lien-retour:focus-visible {
+    text-decoration: underline;
+}
+
+.aide-clavier {
+    color: #9da7b3;
+}
+
+
+/* ---------------------------------------------------------------------
+   3. ZONE DE JEU
+   Le jeu prend toute la place disponible, mais sans devenir trop étiré :
+   son rapport largeur / hauteur reste entre 1,6 et 2,4 (le jeu d'origine
+   était en 956 x 440, soit environ 2,2).
+   --------------------------------------------------------------------- */
+.jeu {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    max-width: calc((100dvh - var(--hauteur-barre)) * 2.4);
+    max-height: calc(100vw / 1.6);
+    margin: auto;
+    overflow: hidden;
+    background: #05040f url("images/fond.jpg") center / cover no-repeat;
+    /* Empêche le navigateur de faire défiler ou zoomer la page quand on
+       pose le doigt sur le jeu. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* En plein écran, le jeu occupe tout l'écran, sans limite de taille */
+.jeu:fullscreen {
+    max-width: none;
+    max-height: none;
+}
+
+#ecran {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+
+/* ---------------------------------------------------------------------
+   4. TABLEAU DE SCORE (HUD)
+   "clamp(min, idéal, max)" : la taille du texte suit la largeur du jeu
+   (vw) sans devenir ni trop petite ni trop grande.
+   --------------------------------------------------------------------- */
+.hud {
+    position: absolute;
+    top: 2%;
+    left: 3%;
+    font-size: clamp(10px, 1.6vw, 20px);
+    line-height: 1.5;
+    pointer-events: none; /* les clics traversent le HUD */
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.hud p {
+    margin: 0;
+}
+
+.hud-barre {
+    width: 6em;
+    height: 4px;
+    margin-top: 0.4em;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.hud-barre-remplie {
+    width: 0%;
+    height: 100%;
+    background: var(--galaxy-bleu);
+    transition: width 0.2s linear;
+}
+
+
+/* ---------------------------------------------------------------------
+   5. BOUTONS D'OPTIONS (son, plein écran, pause)
+   --------------------------------------------------------------------- */
+.options {
+    position: absolute;
+    top: 3%;
+    right: 2%;
+    display: flex;
+    gap: 10px;
+    z-index: 2;
+}
+
+.option {
+    width: clamp(36px, 5vw, 56px);
+    height: clamp(36px, 5vw, 56px);
+    padding: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 12px;
+    background: rgba(10, 8, 30, 0.5);
+    color: #fff;
+    cursor: pointer;
+}
+
+.option:hover,
+.option:focus-visible {
+    border-color: var(--galaxy-violet-clair);
+}
+
+.option svg,
+.option img {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Les icônes SVG : forme pleine blanche, et "trait" pour les lignes */
+.option svg path {
+    fill: currentColor;
+}
+
+.option svg path.trait {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Bouton son : on affiche l'une ou l'autre icône selon l'état,
+   indiqué par la classe "muet" ajoutée par le JavaScript. */
+.icone-son-coupe,
+.muet .icone-son-actif {
+    display: none !important;
+}
+
+.muet .icone-son-coupe {
+    display: block !important;
+}
+
+/* L'attribut HTML "hidden" doit toujours cacher l'élément */
+[hidden] {
+    display: none !important;
+}
+
+
+/* ---------------------------------------------------------------------
+   6. FLÈCHES TACTILES
+   Remplacent les carrés bleus de la version Android. Elles ne sont
+   affichées que sur un écran tactile ("pointer: coarse" = doigt) :
+   sur ordinateur, on joue au clavier.
+   --------------------------------------------------------------------- */
+.fleche {
+    display: none;
+    position: absolute;
+    bottom: 8%;
+    width: clamp(64px, 11vw, 110px);
+    height: clamp(64px, 11vw, 110px);
+    /* Attention : un padding en % se calcule sur la largeur du PARENT,
+       pas du bouton. On centre donc l'icône avec flexbox à la place. */
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(183, 155, 255, 0.55);
+    border-radius: 50%;
+    background: rgba(138, 92, 255, 0.18);
+    color: #fff;
+    z-index: 1;
+    /* backdrop-filter : léger flou de ce qu'il y a derrière (effet verre) */
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    transition: transform 0.08s, background-color 0.08s;
+}
+
+.fleche svg {
+    width: 45%;
+    height: 45%;
+    display: block;
+}
+
+.fleche svg path {
+    fill: currentColor;
+}
+
+.fleche-gauche {
+    left: 4%;
+}
+
+.fleche-droite {
+    right: 4%;
+}
+
+/* Retour visuel quand le doigt appuie : la flèche s'allume et rétrécit.
+   La classe "appuyee" est ajoutée par le JavaScript. */
+.fleche.appuyee {
+    background: rgba(138, 92, 255, 0.6);
+    transform: scale(0.92);
+}
+
+@media (pointer: coarse) {
+    .fleche {
+        display: flex;
+    }
+
+    .aide-clavier {
+        display: none;
+    }
+}
+
+
+/* ---------------------------------------------------------------------
+   7. MENU (START / PAUSE / GAME OVER)
+   Fond noir à 90 % d'opacité, comme dans la version Kivy.
+   --------------------------------------------------------------------- */
+.menu {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6%;
+    background: rgba(0, 0, 0, 0.9);
+    text-align: center;
+    padding: 0 4%;
+}
+
+.menu-titre {
+    margin: 0;
+    font-size: clamp(22px, 5.5vw, 64px);
+    font-weight: normal;
+    /* Espacement entre les lettres, comme "G   A   L   A   X   Y" */
+    letter-spacing: 0.45em;
+    /* Compense l'espace ajouté après la dernière lettre pour centrer */
+    margin-right: -0.45em;
+}
+
+.menu-bouton {
+    min-width: 20%;
+    padding: 0.9em 1.6em;
+    border: none;
+    border-radius: 6px;
+    background: var(--galaxy-rose);
+    color: #fff;
+    font-family: var(--galaxy-police);
+    font-size: clamp(16px, 2.6vw, 30px);
+    cursor: pointer;
+    transition: background-color 0.15s, transform 0.15s;
+}
+
+.menu-bouton:hover,
+.menu-bouton:focus-visible {
+    background: rgba(255, 77, 102, 0.85);
+    transform: scale(1.04);
+}
+
+.menu-aide {
+    margin: 0;
+    color: #9da7b3;
+    font-size: clamp(9px, 1.1vw, 13px);
+}
+
+
+/* ---------------------------------------------------------------------
+   8. MESSAGE "TOURNE TON TÉLÉPHONE"
+   Le jeu est pensé à l'horizontale. Sur un écran tactile tenu à la
+   verticale, on affiche ce message par-dessus le jeu.
+   --------------------------------------------------------------------- */
+.tourner {
+    display: none;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+    .tourner {
+        display: flex;
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 24px;
+        background: #05040f;
+        text-align: center;
+        font-size: 14px;
+    }
+
+    .tourner p:first-child {
+        font-size: 48px;
+        margin: 0;
+    }
+}

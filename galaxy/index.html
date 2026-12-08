@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <!-- "user-scalable=no" : sur téléphone, on empêche le zoom par double
+         appui, qui gênerait quand on tape vite sur les boutons du jeu. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="Galaxy : jeu en 3D simulée, jouable dans le navigateur.">
+    <meta name="theme-color" content="#05040f">
+    <title>Galaxy, jouer en ligne | Alexandre Farina</title>
+    <!-- "?v=1" : numéro de version, à augmenter à chaque modification du
+         fichier pour forcer les navigateurs à recharger la nouvelle version. -->
+    <link rel="stylesheet" href="galaxy.css?v=1">
+    <!-- "defer" : le script est lu après la construction de la page, donc
+         il trouve bien tous les éléments HTML ci-dessous. -->
+    <script src="galaxy.js?v=1" defer></script>
+</head>
+<body>
+
+    <!-- Petite barre en haut : retour vers la page du projet -->
+    <header class="barre">
+        <a class="lien-retour" href="../portfolio-jeu-galaxy.html">← retour au portfolio</a>
+        <span class="aide-clavier">Clavier : ◀ ▶ pour tourner, ▲ ou P pour la pause</span>
+    </header>
+
+    <!-- =============================================================
+         ZONE DE JEU
+         Tout ce qui est à l'intérieur est empilé (position absolue) :
+         1. le fond étoilé (image CSS)
+         2. le canvas où le jeu dessine la grille, le terrain, le vaisseau
+         3. le tableau de score (HUD)
+         4. les boutons (pause, son, plein écran, flèches tactiles)
+         5. le menu (START / GAME OVER / PAUSE) par-dessus tout le reste
+         ============================================================= -->
+    <main class="jeu" id="jeu">
+
+        <canvas id="ecran" aria-label="Zone de jeu Galaxy"></canvas>
+
+        <!-- Tableau de score, en haut à gauche -->
+        <div class="hud" aria-live="off">
+            <p>HIGHEST: <span id="hud-record">0</span></p>
+            <p>SCORE: <span id="hud-score">0</span></p>
+            <p>LEVEL: <span id="hud-niveau">1</span></p>
+            <!-- Barre de progression vers le niveau suivant -->
+            <div class="hud-barre"><div class="hud-barre-remplie" id="hud-progression"></div></div>
+        </div>
+
+        <!-- Boutons en haut à droite -->
+        <div class="options">
+            <button class="option" id="bouton-son" type="button" aria-label="Couper le son">
+                <!-- Deux icônes : le CSS n'affiche que la bonne selon l'état -->
+                <svg class="icone-son-actif" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="trait" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+                <svg class="icone-son-coupe" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="trait" d="M16 9l6 6M22 9l-6 6"/></svg>
+            </button>
+            <button class="option" id="bouton-plein-ecran" type="button" aria-label="Plein écran">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="trait" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+            </button>
+            <button class="option" id="bouton-pause" type="button" aria-label="Pause" hidden>
+                <img src="images/pause.png" alt="">
+            </button>
+        </div>
+
+        <!-- Flèches tactiles : affichées seulement sur écran tactile (voir CSS) -->
+        <button class="fleche fleche-gauche" id="fleche-gauche" type="button" aria-label="Aller à gauche">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12l8 8z"/></svg>
+        </button>
+        <button class="fleche fleche-droite" id="fleche-droite" type="button" aria-label="Aller à droite">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8z"/></svg>
+        </button>
+
+        <!-- Menu : écran titre, pause et game over -->
+        <div class="menu" id="menu">
+            <h1 class="menu-titre" id="menu-titre">GALAXY</h1>
+            <button class="menu-bouton" id="menu-bouton" type="button">START</button>
+            <p class="menu-aide">Reste sur la piste blanche le plus longtemps possible.</p>
+        </div>
+
+        <!-- Message affiché sur téléphone tenu à la verticale (voir CSS) -->
+        <div class="tourner" aria-hidden="true">
+            <p>↻</p>
+            <p>Tourne ton téléphone à l'horizontale pour jouer.</p>
+        </div>
+    </main>
+
+    <!-- Sons du jeu. preload="auto" : le navigateur les télécharge à
+         l'avance pour qu'ils se lancent sans délai. La musique est plus
+         lourde, elle ne sera chargée qu'au premier START. -->
+    <audio id="son-musique" src="sons/music.mp3" preload="none" loop></audio>
+    <audio id="son-debut" src="sons/begin.mp3" preload="auto"></audio>
+    <audio id="son-restart" src="sons/restart.mp3" preload="auto"></audio>
+    <audio id="son-niveau" src="sons/level_up.mp3" preload="auto"></audio>
+    <audio id="son-vitesse" src="sons/increase_speed.mp3" preload="auto"></audio>
+    <audio id="son-impact" src="sons/gameover_impact.mp3" preload="auto"></audio>
+    <audio id="son-voix" src="sons/gameover_voice.mp3" preload="auto"></audio>
+
+</body>
+</html>
