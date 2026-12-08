@@ -642,9 +642,56 @@ strong {
     color: var(--accent);
 }
 
-/* ---- En cours : terminal avec ta formation et tes projets à venir ---- */
+/* ---- Formations & diplômes ---- */
 .en-cours {
     max-width: 780px;
+}
+
+/* Petite pastille "en cours" à côté d'une formation */
+.badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: #d29922;
+    border: 1px solid rgba(210, 153, 34, 0.5);
+}
+
+.sous-titre {
+    font-size: 1.1rem;
+    color: var(--texte-doux);
+    margin: 48px 0 16px;
+}
+
+/* Les diplômes hors informatique : cartes simples et discrètes,
+   placées côte à côte (elles passent à la ligne si besoin). */
+.diplomes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    max-width: 780px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.diplomes li {
+    padding: 16px 20px;
+    border: 1px solid var(--bordure);
+    border-radius: var(--arrondi);
+}
+
+.diplomes h4 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    color: var(--texte);
+}
+
+.diplomes p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--texte-doux);
 }
 
 
