@@ -682,16 +682,6 @@ strong {
     margin-bottom: 20px;
 }
 
-/* Note signalant un contenu à compléter */
-.note {
-    font-family: var(--police-code);
-    font-size: 0.85rem;
-    color: #d29922;
-    border-left: 3px solid #d29922;
-    padding: 8px 14px;
-    background-color: rgba(210, 153, 34, 0.08);
-}
-
 
 /* ---------------------------------------------------------------------
    8. PIED DE PAGE / CONTACT
