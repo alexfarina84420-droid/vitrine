@@ -41,12 +41,12 @@
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 
     # Politique de sécurité du contenu (CSP) : le navigateur ne charge
-    # que des ressources venant de ce site. Aucun script n'est autorisé,
-    # puisque le site n'en utilise pas. 'unsafe-inline' sur les styles
+    # que des ressources venant de ce site. Seuls les scripts du site lui-même sont autorisés (theme.js),
+    # aucun script externe ni écrit dans le HTML. 'unsafe-inline' sur les styles
     # est nécessaire pour la page privacy_policy.html.
     # ATTENTION : si un jour tu ajoutes du JavaScript ou une ressource
     # externe (police, vidéo...), il faudra élargir cette ligne.
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
 </IfModule>
 
 # ---------------------------------------------------------------------
