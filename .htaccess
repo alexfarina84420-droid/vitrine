@@ -53,3 +53,16 @@
 # 3. Ne pas afficher la liste des fichiers d'un dossier sans index.html
 # ---------------------------------------------------------------------
 Options -Indexes
+
+# ---------------------------------------------------------------------
+# 4. Cache : le navigateur doit redemander au serveur si les pages, le
+#    CSS et le JavaScript ont changé avant de réutiliser sa copie. Sans
+#    ça, un téléphone peut garder une ancienne version du style pendant
+#    des heures après une mise à jour. (Les images, elles, restent en
+#    cache normalement.)
+# ---------------------------------------------------------------------
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|css|js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
