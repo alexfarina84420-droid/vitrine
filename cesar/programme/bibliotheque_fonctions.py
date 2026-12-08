@@ -1,5 +1,6 @@
 
 import os, time, subprocess
+from datetime import datetime
 
 
 def demander_valeur_numerique_utilisateur(valeur_min, valeur_max):
@@ -73,6 +74,42 @@ def ecriture_fichier_unite_investigation(liste):
         fichier.write("\n\n[END]")
 
     print("\nEcriture du fichier terminée.")
+
+
+def ecriture_rapport_brute_force(message, liste_tentatives, piste):
+    '''
+    AMÉLIORATION : rapport d'attaque par force brute, plus simple que
+    ecriture_fichier_unite_investigation (plus de question sur l'unité ou
+    le matricule, ni sur le nom du fichier).
+    Le nom du fichier contient la date et l'heure, pour ne jamais écraser
+    un ancien rapport.
+
+    message          : le message chiffré analysé
+    liste_tentatives : les lignes "Décalage de X : ..." de la force brute
+    piste            : tuple (decalage_probable, lettre_la_plus_frequente)
+    '''
+    maintenant = datetime.now()
+    nom_fichier = f"rapport_force_brute_{maintenant.strftime('%Y%m%d_%H%M%S')}.txt"
+    decalage_probable, lettre_frequente = piste
+    trait = "=" * 50
+
+    with open(nom_fichier, "w", encoding="utf-8") as fichier:
+        fichier.write(f"{trait}\n")
+        fichier.write("RAPPORT D'ATTAQUE PAR FORCE BRUTE - CODE CÉSAR\n")
+        fichier.write(f"{trait}\n\n")
+        fichier.write(f"Date              : {maintenant.strftime('%d/%m/%Y')}\n")
+        fichier.write(f"Message analysé   : {message}\n")
+        fichier.write(f"Décalages testés  : {len(liste_tentatives)}\n\n")
+        fichier.write("PISTE (analyse de fréquence)\n")
+        fichier.write(f"Lettre la plus fréquente : {lettre_frequente} (supposée être un E)\n")
+        fichier.write(f"Décalage probable        : {decalage_probable}\n\n")
+        fichier.write("RÉSULTATS\n")
+        fichier.write(f"{'-' * 50}\n")
+        for tentative in liste_tentatives:
+            fichier.write(f"{tentative}\n")
+        fichier.write(f"\n{trait}\nFIN DU RAPPORT\n")
+
+    print(f"\nRapport enregistré : {nom_fichier}")
 
 
 def message_alphabet_otan():

@@ -25,6 +25,9 @@ def afficher_explications():
 [1] PRINCIPE TACTIQUE
     Chaque lettre du message est décalée d'un rang fixe (la Clé)
     dans l'alphabet. Les espaces et la ponctuation restent intacts.
+    Le message est insensible à la casse : "Bonjour" et "BONJOUR"
+    donnent le même résultat (tout est converti en majuscules).
+    Les lettres accentuées (É, À...) et les chiffres ne sont pas décalés.
 
 [2] EXEMPLE VISUEL (Clé = 3)
     Alphabet Clair   : A B C D E F G H ... X Y Z
@@ -73,7 +76,10 @@ def executer_dechiffrement(outil, decalage_connu: bool):
             choix_ecriture = input("\nSouhaitez vous conserver le résultat dans un fichier textuel ? (oui / non) : ")
             if choix_ecriture.lower().strip() == "oui":
 
-                ecriture_fichier_unite_investigation(liste_brute_force)
+                # AMÉLIORATION : rapport simplifié, sans question supplémentaire
+                # (voir ecriture_rapport_brute_force dans la bibliothèque)
+                piste = outil.analyse_frequence(message)
+                ecriture_rapport_brute_force(message, liste_brute_force, piste)
                 break
 
             elif choix_ecriture.lower().strip() == "non":
@@ -222,7 +228,38 @@ class CodeCesar:
         print() 
         print(f"Fin du brute force. Nombres de messages générés : {index}")
 
+        # AMÉLIORATION : on propose une piste grâce à l'analyse de fréquence
+        decalage_probable, lettre_frequente = self.analyse_frequence(message)
+        print(f"\nPiste (analyse de fréquence) : la lettre la plus fréquente est '{lettre_frequente}'.")
+        print(f"Si c'est un 'E' (la lettre la plus courante en français), le décalage est {decalage_probable} :")
+        print(f"-> {self.dechiffrer_message(message, decalage_probable)}")
+
         return liste_tentatives
+
+
+# ------------- ANALYSE DE FRÉQUENCE (AMÉLIORATION)
+
+    def analyse_frequence(self, message):
+        '''
+        Devine le décalage le plus probable sans tout tester.
+        En français, la lettre la plus fréquente est le E. Si la lettre la
+        plus fréquente du message chiffré est un H, le décalage est
+        probablement de 3 (E + 3 = H).
+        Retourne un tuple (decalage_probable, lettre_la_plus_frequente).
+        Attention : sur un message très court, ce n'est qu'une piste.
+        '''
+        compteur = {}
+        for lettre in message:
+            if lettre in self.CARACTERES_AUTORISES:
+                compteur[lettre] = compteur.get(lettre, 0) + 1
+
+        if not compteur:
+            return 0, "-"
+
+        # max(..., key=compteur.get) : la lettre qui a le plus grand compte
+        lettre_frequente = max(compteur, key=compteur.get)
+        decalage = (ord(lettre_frequente) - ord("E")) % self.NB_CARACTERES_TABLE
+        return decalage, lettre_frequente
 
 
 # ------------- MAIN 

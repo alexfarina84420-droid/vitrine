@@ -18,4 +18,11 @@
     #      pour le navigateur). Cela n'autorise PAS eval() en JavaScript.
     #    - worker-src 'self' : autorise le worker de ce site.
     Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+
+    # 3. Les fichiers Python du programme : le navigateur doit vérifier
+    #    s'ils ont changé avant de réutiliser sa copie (comme pour le
+    #    HTML, le CSS et le JS dans le .htaccess principal).
+    <FilesMatch "\.py$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
 </IfModule>
