@@ -1,0 +1,55 @@
+# =====================================================================
+# RÉGLAGES DU SERVEUR WEB (Apache, utilisé par l'hébergement OVH)
+# ---------------------------------------------------------------------
+# Ce fichier est lu par le serveur à chaque visite. Il est ignoré par
+# GitHub Pages : il ne sert que sur OVH.
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# 1. Forcer HTTPS : un visiteur qui arrive en http:// est redirigé
+#    vers https://, pour que la connexion soit toujours chiffrée.
+# ---------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 2. En-têtes de sécurité HTTP : des consignes envoyées au navigateur
+#    avec chaque page. Elles se vérifient sur securityheaders.com.
+#    "IfModule" : si le module n'existe pas, le bloc est ignoré au
+#    lieu de faire planter le site.
+# ---------------------------------------------------------------------
+<IfModule mod_headers.c>
+    # Le navigateur retient qu'il doit toujours utiliser HTTPS (1 an)
+    Header always set Strict-Transport-Security "max-age=31536000"
+
+    # Interdit d'afficher le site dans une iframe d'un autre site
+    # (protection contre le "clickjacking")
+    Header always set X-Frame-Options "DENY"
+
+    # Le navigateur ne doit pas deviner le type d'un fichier
+    Header always set X-Content-Type-Options "nosniff"
+
+    # Quand on clique un lien sortant, on n'envoie que le nom du site,
+    # pas l'adresse exacte de la page
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # Le site n'a besoin ni de la caméra, ni du micro, ni de la position
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+
+    # Politique de sécurité du contenu (CSP) : le navigateur ne charge
+    # que des ressources venant de ce site. Aucun script n'est autorisé,
+    # puisque le site n'en utilise pas. 'unsafe-inline' sur les styles
+    # est nécessaire pour la page privacy_policy.html.
+    # ATTENTION : si un jour tu ajoutes du JavaScript ou une ressource
+    # externe (police, vidéo...), il faudra élargir cette ligne.
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 3. Ne pas afficher la liste des fichiers d'un dossier sans index.html
+# ---------------------------------------------------------------------
+Options -Indexes
