@@ -1,0 +1,18 @@
+# =====================================================================
+# DOSSIER DES DONNÉES DU CLASSEMENT : ACCÈS INTERDIT DEPUIS LE WEB
+# ---------------------------------------------------------------------
+# Les fichiers créés ici par classement.php (scores, tickets, sel secret)
+# ne doivent jamais être lisibles par une URL. Seul le script PHP, qui
+# tourne sur le serveur, y a accès.
+# =====================================================================
+
+# Apache 2.4 (version actuelle)
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+
+# Apache 2.2 (ancienne version, au cas où)
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

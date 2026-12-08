@@ -13,6 +13,7 @@
      6. Flèches tactiles
      7. Menu (START / PAUSE / GAME OVER)
      8. Message "tourne ton téléphone"
+     9. Classement et saisie du pseudo
    ===================================================================== */
 
 
@@ -305,14 +306,28 @@ body {
     position: absolute;
     inset: 0;
     z-index: 3;
+    /* Deux colonnes côte à côte : le menu et le classement */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5%;
+    background: rgba(0, 0, 0, 0.9);
+    text-align: center;
+    padding: 2% 4%;
+}
+
+.menu-principal {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 6%;
-    background: rgba(0, 0, 0, 0.9);
-    text-align: center;
-    padding: 0 4%;
+    gap: clamp(10px, 3vh, 32px);
+    min-width: 0;
+}
+
+/* Pendant la pause, on cache le classement et l'aide */
+.menu.en-pause .classement,
+.menu.en-pause .menu-aide {
+    display: none;
 }
 
 .menu-titre {
@@ -379,5 +394,163 @@ body {
     .tourner p:first-child {
         font-size: 48px;
         margin: 0;
+    }
+}
+
+
+/* ---------------------------------------------------------------------
+   9. CLASSEMENT ET SAISIE DU PSEUDO
+   --------------------------------------------------------------------- */
+.classement {
+    width: clamp(180px, 28%, 320px);
+    max-height: 88%;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px;
+    border: 1px solid rgba(183, 155, 255, 0.35);
+    border-radius: 12px;
+    background: rgba(138, 92, 255, 0.08);
+    font-size: clamp(9px, 1.1vw, 13px);
+    text-align: left;
+}
+
+.classement h2 {
+    margin: 0 0 8px;
+    font-size: 1.1em;
+    font-weight: normal;
+    letter-spacing: 0.2em;
+    color: var(--galaxy-violet-clair);
+    text-align: center;
+}
+
+.classement ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    /* Si la liste est trop longue pour l'écran, elle défile */
+    overflow-y: auto;
+    counter-reset: rang; /* compteur CSS pour numéroter les lignes */
+}
+
+.classement li {
+    display: flex;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    counter-increment: rang;
+}
+
+/* Numéro de la ligne, généré par le CSS ("1.", "2."...) */
+.classement li::before {
+    content: counter(rang) ".";
+    width: 2.2em;
+    color: #9da7b3;
+}
+
+/* Le pseudo prend la place disponible ; s'il est trop long : "..." */
+.classement .classement-pseudo {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.classement .classement-score {
+    color: var(--galaxy-bleu);
+}
+
+/* Le score que le joueur vient d'enregistrer est mis en valeur */
+.classement li.moi {
+    color: #fff;
+    background: rgba(138, 92, 255, 0.3);
+}
+
+.classement-vide {
+    margin: 4px 0 0;
+    color: #9da7b3;
+    text-align: center;
+}
+
+.pseudo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: clamp(9px, 1.2vw, 14px);
+}
+
+.pseudo-ligne {
+    display: flex;
+    gap: 6px;
+}
+
+.pseudo input {
+    width: 12em;
+    padding: 0.5em 0.7em;
+    border: 1px solid var(--galaxy-violet-clair);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-family: var(--galaxy-police);
+    font-size: 1em;
+}
+
+.pseudo input:focus {
+    outline: 2px solid var(--galaxy-violet);
+    outline-offset: 1px;
+}
+
+.pseudo-bouton {
+    padding: 0.5em 1em;
+    border: none;
+    border-radius: 6px;
+    background: var(--galaxy-violet);
+    color: #fff;
+    font-family: var(--galaxy-police);
+    font-size: 1em;
+    cursor: pointer;
+}
+
+.pseudo-bouton:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.pseudo-message,
+.pseudo-rgpd {
+    margin: 0;
+    color: #9da7b3;
+}
+
+.pseudo-rgpd {
+    font-size: 0.8em;
+}
+
+/* Message d'erreur (pseudo refusé...) en rose */
+.pseudo-message.erreur {
+    color: #ff8095;
+}
+
+/* Écran peu haut (téléphone à l'horizontale) : on resserre tout */
+@media (max-height: 480px) {
+    .menu-principal {
+        gap: 8px;
+    }
+
+    .menu-bouton {
+        padding: 0.5em 1.2em;
+    }
+
+    .menu-aide {
+        display: none;
+    }
+
+    /* Titre plus petit et sur une seule ligne, pour laisser la place
+       au formulaire du pseudo */
+    .menu-titre {
+        font-size: clamp(18px, 4vw, 40px);
+        letter-spacing: 0.3em;
+        margin-right: -0.3em;
+        white-space: nowrap;
     }
 }

@@ -1,0 +1,3 @@
+# Données du classement Galaxy : créées sur le serveur, jamais versionnées
+galaxy/api/donnees/*
+!galaxy/api/donnees/.htaccess

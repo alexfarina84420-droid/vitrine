@@ -33,7 +33,8 @@
     11. Boucle de jeu
     12. Menu, pause, game over
     13. Commandes (clavier, flèches tactiles, boutons)
-    14. Démarrage
+    14. Classement public (échanges avec le serveur PHP)
+    15. Démarrage
    ===================================================================== */
 
 // "use strict" : le navigateur signale plus d'erreurs (variable mal
@@ -76,6 +77,11 @@ const COULEUR_VAISSEAU_NIVEAU = "rgb(94, 204, 255)"; // (0.37, 0.80, 1) dans Kiv
 // Clé utilisée pour ranger le meilleur score dans le navigateur
 const CLE_RECORD = "galaxy-meilleur-score";
 const CLE_SON = "galaxy-son-coupe";
+const CLE_PSEUDO = "galaxy-pseudo";
+
+// Adresse du script PHP du classement (voir api/classement.php)
+const API_CLASSEMENT = "api/classement.php";
+const TAILLE_CLASSEMENT = 20;
 
 
 /* ---------------------------------------------------------------------
@@ -151,6 +157,11 @@ const etat = {
 
     // Touches ou flèches actuellement appuyées : "gauche", "droite"
     directionsAppuyees: new Set(),
+
+    // Classement
+    ticket: null,           // code de partie donné par le serveur au START
+    classement: [],         // top 20 reçu du serveur
+
 };
 
 
@@ -171,6 +182,13 @@ const hudProgression = document.getElementById("hud-progression");
 const menu = document.getElementById("menu");
 const menuTitre = document.getElementById("menu-titre");
 const menuBouton = document.getElementById("menu-bouton");
+
+const pseudoFormulaire = document.getElementById("pseudo-formulaire");
+const pseudoChamp = document.getElementById("pseudo-champ");
+const pseudoBouton = document.getElementById("pseudo-bouton");
+const pseudoMessage = document.getElementById("pseudo-message");
+const classementListe = document.getElementById("classement-liste");
+const classementVide = document.getElementById("classement-vide");
 
 const boutonPause = document.getElementById("bouton-pause");
 const boutonSon = document.getElementById("bouton-son");
@@ -707,6 +725,9 @@ function resetGame() {
 function afficherMenu(titre, texteBouton) {
     menuTitre.textContent = titre;
     menuBouton.textContent = texteBouton;
+    // En pause, le CSS cache le classement (classe "en-pause")
+    menu.classList.toggle("en-pause", texteBouton === "PAUSE");
+    pseudoFormulaire.hidden = true;
     menu.hidden = false;
     boutonPause.hidden = true;
     // On place le focus sur le bouton : la touche Entrée le déclenche
@@ -733,6 +754,7 @@ function declencherGameOver() {
     }
 
     afficherMenu("GAME OVER", "RESTART");
+    proposerPseudo();
 
     // La voix "game over" 1 seconde après l'impact, sauf si le joueur
     // a déjà relancé une partie entre-temps.
@@ -780,6 +802,7 @@ function onMenuBoutonPresse() {
     resetGame();
     etat.partieCommencee = true;
     cacherMenu();
+    demanderTicket();
 
     arreterSon("musique");
     jouerSon("musique");
@@ -827,6 +850,11 @@ function relacher(direction) {
  */
 function brancherClavier() {
     document.addEventListener("keydown", function (evenement) {
+        // Si le joueur écrit son pseudo, les touches servent à écrire :
+        // on ne les utilise pas pour le jeu (sinon "p" mettrait en pause).
+        if (evenement.target === pseudoChamp) {
+            return;
+        }
         const touche = evenement.key;
         if (touche === "ArrowLeft") {
             appuyer("gauche");
@@ -949,6 +977,8 @@ function brancherBoutons() {
         boutonPleinEcran.hidden = true;
     }
 
+    pseudoFormulaire.addEventListener("submit", envoyerScore);
+
     brancherFlecheTactile(flecheGauche, "gauche");
     brancherFlecheTactile(flecheDroite, "droite");
 
@@ -974,7 +1004,182 @@ function brancherBoutons() {
 
 
 /* ---------------------------------------------------------------------
-   14. DÉMARRAGE
+   14. CLASSEMENT PUBLIC
+   Le jeu discute avec le script PHP du serveur grâce à fetch(), qui
+   envoie une requête HTTP sans recharger la page. fetch() est
+   "asynchrone" : la réponse arrive plus tard. Les mots-clés async et
+   await permettent d'écrire ce code comme s'il était dans l'ordre.
+
+   Si le serveur ne répond pas (pas d'Internet, test en local sans
+   PHP...), le jeu continue de marcher normalement, sans classement.
+   --------------------------------------------------------------------- */
+
+/**
+ * Envoie une requête POST au serveur avec des données JSON.
+ * @param {object} donnees - ce qu'on envoie (ex. { action: "debut" })
+ * @returns {Promise<object>} la réponse du serveur, décodée
+ */
+async function envoyerAuServeur(donnees) {
+    const reponse = await fetch(API_CLASSEMENT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(donnees),
+    });
+    const resultat = await reponse.json();
+    // reponse.ok est faux si le serveur a renvoyé une erreur (400, 429...)
+    if (!reponse.ok) {
+        const erreur = new Error(resultat.erreur || "Erreur du serveur.");
+        // Le serveur indique si la partie (ticket) a été consommée malgré
+        // l'erreur. Par défaut, on considère que oui.
+        erreur.ticketUtilise = resultat.ticketUtilise !== false;
+        throw erreur;
+    }
+    return resultat;
+}
+
+/**
+ * Télécharge le classement et l'affiche.
+ */
+async function chargerClassement() {
+    try {
+        const reponse = await fetch(API_CLASSEMENT + "?action=classement");
+        const resultat = await reponse.json();
+        etat.classement = resultat.classement || [];
+        afficherClassement(null);
+    } catch (erreur) {
+        classementVide.textContent = "Classement indisponible.";
+    }
+}
+
+/**
+ * Affiche le classement dans la liste du menu.
+ *
+ * SÉCURITÉ : on crée les éléments un par un et on remplit leur texte
+ * avec textContent, JAMAIS avec innerHTML. Si quelqu'un réussissait à
+ * enregistrer un pseudo contenant du code HTML ou JavaScript, il
+ * serait affiché comme du simple texte, sans être exécuté (protection
+ * contre la faille "XSS").
+ *
+ * @param {string|null} monPseudo - pseudo à mettre en valeur, ou null
+ */
+function afficherClassement(monPseudo) {
+    // On vide la liste avant de la remplir à nouveau
+    classementListe.replaceChildren();
+
+    etat.classement.forEach(function (ligne) {
+        const element = document.createElement("li");
+        if (monPseudo !== null && ligne.pseudo === monPseudo) {
+            element.classList.add("moi");
+        }
+
+        const pseudo = document.createElement("span");
+        pseudo.className = "classement-pseudo";
+        pseudo.textContent = ligne.pseudo;
+
+        const score = document.createElement("span");
+        score.className = "classement-score";
+        score.textContent = ligne.score;
+
+        element.append(pseudo, score);
+        classementListe.append(element);
+    });
+
+    classementVide.hidden = etat.classement.length > 0;
+    classementVide.textContent = "Aucun score pour l'instant. Sois le premier !";
+}
+
+/**
+ * Au START : demande un ticket de partie au serveur. Sans ticket, le
+ * score ne pourra pas être envoyé (mais on peut jouer quand même).
+ */
+async function demanderTicket() {
+    etat.ticket = null;
+    try {
+        const resultat = await envoyerAuServeur({ action: "debut" });
+        etat.ticket = resultat.ticket;
+    } catch (erreur) {
+        // Serveur injoignable ou trop de parties : on joue sans classement
+    }
+}
+
+/**
+ * En fin de partie : affiche le formulaire du pseudo si le score peut
+ * entrer dans le classement (moins de 20 scores, ou meilleur que le
+ * dernier).
+ */
+function proposerPseudo() {
+    if (etat.ticket === null || etat.score <= 0) {
+        return;
+    }
+    const dernier = etat.classement[etat.classement.length - 1];
+    const classementPlein = etat.classement.length >= TAILLE_CLASSEMENT;
+    if (classementPlein && etat.score <= dernier.score) {
+        return;
+    }
+
+    // On pré-remplit avec le dernier pseudo utilisé sur ce navigateur
+    try {
+        pseudoChamp.value = localStorage.getItem(CLE_PSEUDO) || "";
+    } catch (erreur) {
+        pseudoChamp.value = "";
+    }
+    pseudoMessage.textContent = "3 à 12 caractères : lettres, chiffres, _ ou -";
+    pseudoMessage.classList.remove("erreur");
+    pseudoBouton.disabled = false;
+    pseudoFormulaire.hidden = false;
+    pseudoChamp.focus();
+}
+
+/**
+ * Envoi du pseudo et du score (formulaire validé avec OK ou Entrée).
+ */
+async function envoyerScore(evenement) {
+    // Empêche le comportement normal d'un formulaire (recharger la page)
+    evenement.preventDefault();
+
+    const pseudo = pseudoChamp.value.trim();
+    if (!/^[A-Za-z0-9_-]{3,12}$/.test(pseudo)) {
+        pseudoMessage.textContent = "3 à 12 caractères : lettres, chiffres, _ ou -";
+        pseudoMessage.classList.add("erreur");
+        return;
+    }
+
+    pseudoBouton.disabled = true; // évite un double envoi
+    try {
+        const resultat = await envoyerAuServeur({
+            action: "score",
+            ticket: etat.ticket,
+            pseudo: pseudo,
+            score: etat.score,
+        });
+        etat.ticket = null; // le ticket ne sert qu'une fois
+        try {
+            localStorage.setItem(CLE_PSEUDO, pseudo);
+        } catch (erreur) {
+            // pas grave
+        }
+        etat.classement = resultat.classement;
+        afficherClassement(pseudo);
+        pseudoFormulaire.hidden = true;
+        menuBouton.focus();
+    } catch (erreur) {
+        pseudoMessage.textContent = erreur.message;
+        pseudoMessage.classList.add("erreur");
+        if (erreur.ticketUtilise === false) {
+            // Simple pseudo refusé : le joueur peut corriger et renvoyer
+            pseudoBouton.disabled = false;
+            pseudoChamp.focus();
+        } else {
+            // Partie expirée, score refusé ou serveur injoignable :
+            // impossible de réessayer avec cette partie.
+            etat.ticket = null;
+        }
+    }
+}
+
+
+/* ---------------------------------------------------------------------
+   15. DÉMARRAGE
    --------------------------------------------------------------------- */
 function demarrer() {
     adapterTaille();
@@ -984,6 +1189,7 @@ function demarrer() {
     brancherClavier();
     brancherBoutons();
     afficherMenu("GALAXY", "START");
+    chargerClassement();
     requestAnimationFrame(update);
 }
 
