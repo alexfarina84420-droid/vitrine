@@ -658,6 +658,12 @@ strong {
     border: 1px solid rgba(210, 153, 34, 0.5);
 }
 
+/* Variante verte de la pastille : formation terminée */
+.badge-obtenu {
+    color: var(--accent);
+    border-color: rgba(63, 185, 80, 0.5);
+}
+
 .sous-titre {
     font-size: 1.1rem;
     color: var(--texte-doux);
@@ -694,6 +700,15 @@ strong {
     width: 84px;
     height: 84px;
     flex-shrink: 0; /* l'image ne rétrécit pas si le texte est long */
+}
+
+/* Certificat au format paysage : plus large que haut, sans déformation */
+.badges img.badge-certificat {
+    width: 112px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--bordure);
 }
 
 /* Carré de texte utilisé à la place d'une image de badge */
