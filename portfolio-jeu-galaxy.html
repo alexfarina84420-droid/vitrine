@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Projet : Galaxy, jeu mobile en 3D simulée codé en Python avec Kivy.">
+    <meta name="theme-color" content="#0d1117">
+    <title>Galaxy, jeu mobile | Alexandre Farina</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- =============================================================
+         EN-TÊTE : identique sur toutes les pages. Les liens du menu
+         ramènent vers les sections de la page d'accueil.
+         ============================================================= -->
+    <header class="entete">
+        <div class="conteneur">
+            <a class="logo" href="index.html">~/alexandre<span>.farina</span></a>
+            <nav aria-label="Menu principal">
+                <ul class="menu">
+                    <li><a href="index.html#apropos">à-propos</a></li>
+                    <li><a href="index.html#parcours">parcours</a></li>
+                    <li><a href="index.html#projets">projets</a></li>
+                    <li><a href="index.html#contact">contact</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- =========================================================
+             EN-TÊTE DU PROJET : lien retour, titre, technologies
+             ========================================================= -->
+        <section class="projet-entete">
+            <div class="conteneur">
+                <a class="lien-retour" href="index.html#projets">← cd ../projets</a>
+                <p class="section-label">// portfolio</p>
+                <h1>Galaxy : jeu mobile en 3D simulée</h1>
+                <ul class="etiquettes" aria-label="Technologies utilisées">
+                    <li>Python</li>
+                    <li>Kivy</li>
+                    <li>Buildozer</li>
+                    <li>Android</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             CORPS DU PROJET : description à gauche, visuel à droite
+             ========================================================= -->
+        <section class="section">
+            <div class="conteneur projet-corps">
+                <div class="projet-texte">
+                    <p>Galaxy est un jeu en <strong>3D simulée</strong> : on pilote un petit vaisseau qui avance sur un terrain généré aléatoirement. Le but est d'atteindre le meilleur score possible, sachant que la vitesse augmente à chaque niveau.</p>
+                    <p>Le jeu est entièrement codé à la main, <strong>sans moteur de jeu</strong>, en Python avec la bibliothèque Kivy. Il est compilé en application Android (APK) avec Buildozer et fonctionne sur téléphone.</p>
+                    <p>Ce que ce projet m'a appris :</p>
+                    <!-- Liste réutilisant le style "terminal" : chaque ligne commence par ">" -->
+                    <div class="resultat">
+                        <ul>
+                            <li>créer un jeu 2D avec une perspective 3D simulée ;</li>
+                            <li>gérer les collisions entre le vaisseau et le terrain ;</li>
+                            <li>générer le terrain proprement : les portions déjà passées sont supprimées pour ne pas surcharger la mémoire ;</li>
+                            <li>empaqueter une application Python pour Android.</li>
+                        </ul>
+                    </div>
+                </div>
+                <!-- Deux visuels empilés : l'écran titre puis une capture en pleine partie -->
+                <div class="projet-visuel">
+                    <img src="galaxy-presentation.jpg" alt="Écran titre du jeu Galaxy">
+                    <img src="galaxy-jeu.jpg" alt="Capture d'une partie de Galaxy : le vaisseau avance sur une piste blanche face à un trou noir">
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             CONTACT
+             ========================================================= -->
+        <section class="section section-alternee contact" id="contact">
+            <div class="conteneur">
+                <p class="section-label">// contact</p>
+                <h2 class="section-titre">Ce projet vous intéresse ?</h2>
+                <p class="contact-texte">N'hésitez pas à me contacter pour en discuter.</p>
+                <div class="hero-boutons">
+                    <a class="bouton bouton-plein" href="mailto:alexfarina84420@proton.me?subject=Contact%20depuis%20site%20web">Me contacter</a>
+                    <a class="bouton bouton-contour" href="index.html#projets">Voir les autres projets</a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="pied">
+        <div class="conteneur">
+            <p>© Alexandre Farina</p>
+            <p>Fait main en HTML &amp; CSS</p>
+        </div>
+    </footer>
+
+</body>
+</html>

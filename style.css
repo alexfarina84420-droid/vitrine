@@ -607,6 +607,11 @@ strong {
     transition: transform 0.4s;
 }
 
+/* Pour une image dont le sujet est au centre (et non en haut) */
+.carte-projet img.image-centree {
+    object-position: center;
+}
+
 .carte-projet:hover img {
     transform: scale(1.03); /* léger zoom au survol */
 }
