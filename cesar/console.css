@@ -1,0 +1,80 @@
+/* =====================================================================
+   STYLE DE LA CONSOLE PYTHON (page du code César)
+   ---------------------------------------------------------------------
+   La fenêtre réutilise le composant .terminal de style.css. Ce fichier
+   n'ajoute que ce qui est propre à la console interactive.
+   ===================================================================== */
+
+.cesar-intro {
+    max-width: 760px;
+    margin-bottom: 32px;
+    color: var(--texte-doux);
+}
+
+/* Zone de texte de la console : hauteur fixe et défilement, comme un
+   vrai terminal. "pre-wrap" garde les espaces et retours à la ligne
+   écrits par print(), tout en coupant les lignes trop longues. */
+.console-contenu {
+    height: 480px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.5;
+    font-size: 0.9rem;
+    color: var(--texte);
+    cursor: text;
+}
+
+/* Le champ de saisie se place juste après la dernière ligne affichée,
+   comme si on tapait directement dans le terminal. */
+.console-saisie {
+    width: 14em;
+    max-width: 100%;
+    padding: 0 4px;
+    border: none;
+    border-bottom: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    caret-color: var(--accent);
+}
+
+.console-saisie:focus {
+    outline: none;
+    background-color: var(--accent-transparent);
+}
+
+/* Ce que le visiteur a tapé reste affiché en vert dans l'historique */
+.console-reponse {
+    color: var(--accent);
+}
+
+.console-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.console-fichiers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.console-note {
+    color: var(--texte-doux);
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 700px) {
+    .console-contenu {
+        height: 60vh;
+        padding: 16px;
+        font-size: 0.8rem;
+    }
+}
