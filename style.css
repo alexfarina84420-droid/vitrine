@@ -42,6 +42,7 @@
     --accent: #3fb950;
     --accent-fonce: #2ea043;
     --accent-transparent: rgba(63, 185, 80, 0.12); /* fond léger vert */
+    --fond-entete: rgba(13, 17, 23, 0.85); /* barre du haut, semi-transparente */
 
     /* Polices : on utilise uniquement des polices déjà installées sur
        l'ordinateur du visiteur. Aucun appel à Google Fonts = aucune
@@ -55,6 +56,40 @@
     --largeur-max: 1100px;    /* largeur maximale du contenu */
     --arrondi: 10px;          /* arrondi des coins des cartes */
     --hauteur-entete: 64px;   /* hauteur de la barre de navigation */
+}
+
+/* ---------------------------------------------------------------------
+   1 bis. THÈME CLAIR
+   Quand le bouton soleil/lune est activé, le fichier theme.js ajoute
+   l'attribut data-theme="clair" sur la balise <html>. Cette règle
+   prend alors le dessus et redéfinit les mêmes variables avec des
+   couleurs claires : tout le site change de couleur d'un coup, sans
+   toucher au reste du CSS.
+   --------------------------------------------------------------------- */
+html[data-theme="clair"] {
+    --fond: #ffffff;
+    --surface: #f6f8fa;
+    --surface-haute: #eaeef2;
+    --bordure: #d0d7de;
+    --texte: #1f2328;
+    --texte-doux: #59636e;
+    --accent: #1a7f37;       /* vert plus foncé pour rester lisible sur blanc */
+    --accent-fonce: #1a7f37;
+    --accent-transparent: rgba(26, 127, 55, 0.1);
+    --fond-entete: rgba(255, 255, 255, 0.85);
+}
+
+/* Les fenêtres "terminal" restent sombres même en thème clair, comme un
+   vrai terminal : on redonne à leurs variables les valeurs sombres.
+   (Une variable redéfinie sur un élément ne s'applique qu'à lui et à
+   ce qu'il contient.) */
+html[data-theme="clair"] .terminal {
+    --fond: #0d1117;
+    --surface-haute: #1f2630;
+    --bordure: #30363d;
+    --texte: #e6edf3;
+    --texte-doux: #9da7b3;
+    --accent: #3fb950;
 }
 
 
@@ -322,7 +357,7 @@ strong {
     z-index: 100; /* passe au-dessus du reste du contenu */
     height: var(--hauteur-entete);
     /* fond semi-transparent + flou de ce qui passe dessous */
-    background-color: rgba(13, 17, 23, 0.85);
+    background-color: var(--fond-entete);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--bordure);
 }
@@ -368,6 +403,56 @@ strong {
     text-decoration: none;
 }
 
+
+/* Regroupe le menu et le bouton de thème à droite de la barre */
+.entete-droite {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+/* Bouton soleil / lune pour changer de thème */
+.bouton-theme {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--texte-doux);
+    font-size: 1.1rem;
+    cursor: pointer; /* curseur "main" au survol */
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.bouton-theme:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.bouton-theme:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* On n'affiche qu'une icône à la fois. Elle montre le thème vers
+   lequel on va basculer :
+   - thème sombre  -> on montre le soleil  (cliquer = passer au clair)
+   - thème clair   -> on montre la lune    (cliquer = passer au sombre) */
+.icone-lune {
+    display: none;
+}
+
+html[data-theme="clair"] .icone-soleil {
+    display: none;
+}
+
+html[data-theme="clair"] .icone-lune {
+    display: inline;
+}
 
 /* ---------------------------------------------------------------------
    5. ACCUEIL : BANDEAU DE PRÉSENTATION (HERO)
