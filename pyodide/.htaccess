@@ -1,0 +1,20 @@
+# =====================================================================
+# PYODIDE : Python compilé en WebAssembly, pour exécuter des programmes
+# Python dans le navigateur (utilisé par la page cesar/).
+# Version 314.0.8, licence MPL-2.0 (https://pyodide.org).
+# ---------------------------------------------------------------------
+# Ces fichiers sont chargés par un worker de la page cesar/, qui a
+# besoin des mêmes règles d'isolation et de la même CSP.
+# =====================================================================
+<IfModule mod_headers.c>
+    Header always set Cross-Origin-Embedder-Policy "require-corp"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'"
+</IfModule>
+
+# Le fichier .wasm doit être servi avec le bon type, sinon le
+# navigateur refuse de le compiler rapidement.
+AddType application/wasm .wasm
+
+# Les modules JavaScript (.mjs) doivent être servis comme du JavaScript,
+# sinon le navigateur refuse de les importer.
+AddType text/javascript .mjs

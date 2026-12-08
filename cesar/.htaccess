@@ -1,0 +1,21 @@
+# =====================================================================
+# RÉGLAGES PROPRES À LA CONSOLE PYTHON (dossier cesar/)
+# ---------------------------------------------------------------------
+# Ces lignes remplacent, pour ce dossier seulement, certains en-têtes du
+# .htaccess principal. Le reste (HTTPS, sécurité...) continue de s'appliquer.
+# =====================================================================
+<IfModule mod_headers.c>
+    # 1. Isolation de la page (COOP + COEP). Obligatoire pour que la page
+    #    et le worker puissent partager de la mémoire (SharedArrayBuffer),
+    #    ce qui permet à input() d'attendre la réponse du visiteur.
+    #    Effet secondaire : la page ne peut charger que des fichiers de ce
+    #    site, ce qui est déjà le cas.
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header always set Cross-Origin-Embedder-Policy "require-corp"
+
+    # 2. CSP : identique à celle du site, avec deux ajouts :
+    #    - 'wasm-unsafe-eval' : autorise le WebAssembly (Python compilé
+    #      pour le navigateur). Cela n'autorise PAS eval() en JavaScript.
+    #    - worker-src 'self' : autorise le worker de ce site.
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+</IfModule>
