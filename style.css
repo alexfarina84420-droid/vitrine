@@ -696,6 +696,23 @@ strong {
     flex-shrink: 0; /* l'image ne rétrécit pas si le texte est long */
 }
 
+/* Carré de texte utilisé à la place d'une image de badge */
+.badge-texte {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 84px;
+    height: 84px;
+    flex-shrink: 0;
+    border-radius: 16px;
+    font-family: var(--police-code);
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+    background-color: var(--accent-transparent);
+    border: 1px solid rgba(63, 185, 80, 0.4);
+}
+
 .badges h4 {
     margin: 0 0 2px;
     font-size: 1rem;
