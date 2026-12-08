@@ -1,0 +1,64 @@
+# =====================================================================
+# DÉPLOIEMENT AUTOMATIQUE VERS L'HÉBERGEMENT OVH
+# ---------------------------------------------------------------------
+# À chaque fois que la branche "main" reçoit des modifications (par
+# exemple quand tu fusionnes une pull request), GitHub lance ce script
+# sur un de ses serveurs. Il envoie les fichiers du site sur ton
+# hébergement OVH par FTP, comme le ferait FileZilla, mais tout seul.
+#
+# Les identifiants FTP ne sont JAMAIS écrits dans ce fichier : ils sont
+# rangés dans les "secrets" du dépôt (Settings > Secrets and variables
+# > Actions), que personne ne peut relire, pas même toi.
+#   - OVH_FTP_SERVEUR      ex. ftp.cluster0XX.hosting.ovh.net
+#   - OVH_FTP_UTILISATEUR  ton identifiant FTP OVH
+#   - OVH_FTP_MOT_DE_PASSE ton mot de passe FTP OVH
+# =====================================================================
+
+name: Déploiement OVH
+
+on:
+  # Déclenchement automatique : à chaque envoi sur la branche main
+  push:
+    branches: [main]
+  # Déclenchement manuel : bouton "Run workflow" dans l'onglet Actions
+  workflow_dispatch:
+
+# Une seule mise en ligne à la fois : si deux fusions arrivent coup sur
+# coup, la seconde attend que la première soit terminée.
+concurrency:
+  group: deploiement-ovh
+  cancel-in-progress: false
+
+# Le script n'a besoin que de lire le code, rien d'autre (principe du
+# moindre privilège).
+permissions:
+  contents: read
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Récupère les fichiers du dépôt sur le serveur de GitHub
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      # 2. Envoie les fichiers sur OVH. L'action ne renvoie que les
+      #    fichiers modifiés depuis la dernière fois (elle garde une
+      #    liste dans un petit fichier .ftp-deploy-sync-state.json).
+      #    Elle est "épinglée" sur une version précise (le long code
+      #    après @) pour qu'une modification malveillante de l'action
+      #    ne puisse pas s'exécuter chez nous sans qu'on le décide.
+      - name: Envoyer le site sur OVH
+        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6
+        with:
+          server: ${{ secrets.OVH_FTP_SERVEUR }}
+          username: ${{ secrets.OVH_FTP_UTILISATEUR }}
+          password: ${{ secrets.OVH_FTP_MOT_DE_PASSE }}
+          # Dossier du site sur l'hébergement OVH (le "/" final est obligatoire)
+          server-dir: ./www/
+          # Fichiers du dépôt à ne PAS envoyer en ligne
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            README.md
