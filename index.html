@@ -1,75 +1,253 @@
 <!DOCTYPE html>
 <html lang="fr">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <link rel="stylesheet" href="style.css">
-        <title>Alexandre Farina</title>
-    </head>
-    <body>
-        <div class="whole-body">
-            <!-- COUVERTURE -->
-            <div class="cover">
-                <img class="cover-profile" src="profile.png"/>
-                <h1>Alexandre FARINA</h1>
-                <p>Développement | Cybersécurité | <u>En formation</u></p>
-                <div style="text-align: center;">
-                    <a class="contact-button" href="mailto:alexfarina84420@proton.me?subject=Contact%20depuis%20site%20web">ME CONTACTER</a>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Description affichée par les moteurs de recherche sous le titre -->
+    <meta name="description" content="Alexandre Farina : développement Python, Linux et cybersécurité. Portfolio et projets en cours.">
+    <!-- Couleur de la barre du navigateur sur mobile -->
+    <meta name="theme-color" content="#0d1117">
+    <title>Alexandre Farina | Développement &amp; Cybersécurité</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- =============================================================
+         EN-TÊTE : logo + menu. Chaque lien du menu pointe vers l'id
+         d'une section de la page (ex. href="#projets" -> id="projets").
+         ============================================================= -->
+    <header class="entete">
+        <div class="conteneur">
+            <a class="logo" href="index.html">~/alexandre<span>.farina</span></a>
+            <nav aria-label="Menu principal">
+                <ul class="menu">
+                    <li><a href="#apropos">à-propos</a></li>
+                    <li><a href="#parcours">parcours</a></li>
+                    <li><a href="#projets">projets</a></li>
+                    <li><a href="#formations">formations</a></li>
+                    <li><a href="#contact">contact</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- =========================================================
+             HERO : la première chose que voit le visiteur
+             ========================================================= -->
+        <section class="hero">
+            <div class="conteneur">
+                <div>
+                    <p class="hero-commande">$ whoami</p>
+                    <h1>Alexandre Farina</h1>
+                    <p class="hero-sous-titre">Développement | Cybersécurité | En formation<span class="curseur"></span></p>
+                    <p class="hero-texte">Développement <strong>Python</strong>, intégration web et administration de systèmes <strong>Linux</strong> (Mint, Ubuntu, Kali).</p>
+                    <div class="hero-boutons">
+                        <a class="bouton bouton-plein" href="mailto:alexfarina84420@proton.me?subject=Contact%20depuis%20site%20web">Me contacter</a>
+                        <a class="bouton bouton-contour" href="#projets">Voir mes projets</a>
+                    </div>
                 </div>
-                <div class="cover-contact">
-                    <p><a href="mailto:alexfarina84420@proton.me?subject=Contact%20depuis%20site%20web">alexfarina84420@proton.me</a></p>
-                    <p><a href="tel:+33644270699">06 44 27 06 99</a></p>
+                <div class="hero-photo">
+                    <img src="profile-portrait.jpg" alt="Portrait d'Alexandre Farina">
                 </div>
             </div>
+        </section>
 
-            <!-- SECTION GRISE 1 -->
-                <div class="section section-grise1">
-                <div class="separateur"></div>
-                    <p>Développement <b>Python</b>, intégration web et administration de systèmes <b>Linux</b> (Mint, Ubuntu, Kali).</p>
+        <!-- =========================================================
+             01. À PROPOS
+             ========================================================= -->
+        <section class="section section-alternee" id="apropos">
+            <div class="conteneur">
+                <p class="section-label">// 01. à propos</p>
+                <h2 class="section-titre">En savoir plus</h2>
+                <div class="apropos">
+                    <img class="apropos-photo" src="profile-bureau.jpg" alt="Alexandre Farina à son bureau, devant un ordinateur portable">
+                    <div class="apropos-texte">
+                        <p>Je travaillais dans la comptabilité et la finance lorsque j'ai décidé de tout quitter pour m'engager dans la Légion étrangère.</p>
+                        <p>Aujourd'hui, je prépare le <strong>concours de la Gendarmerie nationale</strong> et je me forme aux compétences informatiques (développement, spécialisation en cybersécurité) afin de pouvoir rejoindre une <strong>unité spécialisée en cyber-enquête</strong>.</p>
+                        <ul class="etiquettes" aria-label="Compétences">
+                            <li>Python</li>
+                            <li>Django</li>
+                            <li>HTML / CSS</li>
+                            <li>Linux</li>
+                            <li>Kali</li>
+                        </ul>
+                        <a class="bouton bouton-contour" href="https://www.linkedin.com/in/alexandrefarina" target="_blank" rel="noopener">Mon profil LinkedIn ↗</a>
+                    </div>
                 </div>
+            </div>
+        </section>
 
-            <!-- SECTION BLANCHE -->
-                <div class="section-frame">
-                    <h2>En savoir plus</h2>
-                    <img src="profile2.png" class="col-contenu">
-                    <div class="col-contenu float-right">
-                        <div class="texte-avec-ligne-verticale">
-                            <p class="texte-avec-ligne-verticale">J'étais alors comptable lorsque j'ai décidé de tout quitter pour m'engager dans la légion étrangère.<br><br>Aujourd'hui, je prépare le <b>concours de la Gendarmerie nationale</b> et je me forme aux compétences informatiques (développement, spécialisation en Cybersécurité) afin de pouvoir rejoindre une <b>unité spécialisée en cyber-enquête.</b></p>
-                            <a href="https://www.linkedin.com/in/alexandrefarina" target="_blank">En savoir plus sur mon profil</a>
+        <!-- =========================================================
+             02. PARCOURS : frise chronologique.
+             Pour ajouter une étape, copier un bloc <li> ... </li>.
+             La classe "frise-objectif" met l'étape en vert.
+             ========================================================= -->
+        <section class="section" id="parcours">
+            <div class="conteneur">
+                <p class="section-label">// 02. parcours</p>
+                <h2 class="section-titre">Mon parcours</h2>
+                <ol class="frise">
+                    <li>
+                        <p class="frise-etape">étape_01</p>
+                        <h3>Comptabilité / finance</h3>
+                        <p>Un premier métier fait de rigueur, de méthode et de chiffres.</p>
+                    </li>
+                    <li>
+                        <p class="frise-etape">étape_02</p>
+                        <h3>Légion étrangère</h3>
+                        <p>J'ai tout quitté pour m'engager : discipline, cohésion et dépassement de soi.</p>
+                    </li>
+                    <li>
+                        <p class="frise-etape">étape_03 · en cours</p>
+                        <h3>Formation développement &amp; cybersécurité</h3>
+                        <p>Formation « Développeur Python » (certifiée en décembre 2026) et pratique de Linux, en parallèle de la préparation du concours de la Gendarmerie nationale.</p>
+                    </li>
+                    <li class="frise-objectif">
+                        <p class="frise-etape">objectif</p>
+                        <h3>Unité spécialisée en cyber-enquête</h3>
+                        <p>Mettre ces compétences au service de la Gendarmerie nationale.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             03. PROJETS : une carte par projet.
+             Pour ajouter un projet, copier un bloc <a class="carte-projet">.
+             ========================================================= -->
+        <section class="section section-alternee" id="projets">
+            <div class="conteneur">
+                <p class="section-label">// 03. projets</p>
+                <h2 class="section-titre">Portfolio</h2>
+                <div class="grille-projets">
+
+                    <a class="carte-projet" href="portfolio-jeu-galaxy.html">
+                        <img class="image-centree" src="galaxy-presentation.jpg" alt="Écran titre du jeu Galaxy">
+                        <div class="carte-projet-contenu">
+                            <h3>Galaxy, jeu mobile</h3>
+                            <p>Jeu en 3D simulée codé sans moteur : un vaisseau file sur un terrain généré aléatoirement, de plus en plus vite.</p>
+                            <ul class="etiquettes">
+                                <li>Python</li>
+                                <li>Kivy</li>
+                                <li>Android</li>
+                            </ul>
+                            <span class="carte-projet-lien">Voir le projet →</span>
                         </div>
+                    </a>
+
+                    <a class="carte-projet" href="portfolio-site-restaurant.html">
+                        <img src="pizza_du_sud_miniature.png" alt="Aperçu du site de la pizzeria Pizza du Sud">
+                        <div class="carte-projet-contenu">
+                            <h3>Site web pour un restaurant</h3>
+                            <p>Menu de pizzeria dynamique, facile à mettre à jour par le restaurant.</p>
+                            <ul class="etiquettes">
+                                <li>Python</li>
+                                <li>Django</li>
+                                <li>HTML / CSS</li>
+                            </ul>
+                            <span class="carte-projet-lien">Voir le projet →</span>
+                        </div>
+                    </a>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             04. FORMATIONS & DIPLÔMES
+             - En haut, dans le terminal : l'informatique (mis en avant).
+               Pour ajouter une certification, copier une paire
+               <p class="commande"> + <p class="resultat">.
+             - En dessous : les autres diplômes, volontairement plus discrets.
+             ========================================================= -->
+        <section class="section" id="formations">
+            <div class="conteneur">
+                <p class="section-label">// 04. formations</p>
+                <h2 class="section-titre">Formations &amp; diplômes</h2>
+                <div class="terminal en-cours">
+                    <div class="terminal-barre">
+                        <span></span><span></span><span></span>
+                        <p class="terminal-titre">alexandre@portfolio: ~/formations</p>
+                    </div>
+                    <div class="terminal-contenu">
+                        <p class="commande">cat informatique.txt</p>
+                        <p class="resultat"><strong>Développeur Python | Formation complète</strong> · Jonathan Roux, Udemy <span class="badge badge-obtenu">obtenu · déc. 2026</span><br>69,5 heures de formation, qui m'ont permis de progresser et de mener à bien mes projets.</p>
                     </div>
                 </div>
 
-            <!-- SECTION GRISE 2 -->
-                <div class="section section-grise2">
-                    <h2>Portfolio</h2>
-                    <table class="col-portfolio" style="display: inline-block;">
-                        <tr>
-                            <td><div class="barre-verticale"></div></td>
-                            <td><a href="portfolio-site-restaurant.html"><img style="width: 100%;" src="pizza_du_sud_miniature.png"></a></td>
-                        </tr>
-                        <tr>
-                            <td></td>
-                            <td align="center"><a href="portfolio-site-restaurant.html">Site web pour un restaurant</a></td>
-                        </tr>
-                    </table>
-                    <table class="col-portfolio float-right">
-                        <tr>
-                            <td><div class="barre-verticale"></div></td>
-                            <td><a href="portfolio-application-mobile-ia.html"><img style="width: 100%; max-width: 640px; max-height: 436px;" src="project2small.jpg"></a></td>
-                        </tr>
-                        <tr>
-                            <td></td>
-                            <td align="center"><a href="portfolio-application-mobile-ia.html">Application mobile "Intelligence artificielle"</a></td>
-                        </tr>
-                    </table>
-                </div>
+                <!-- Badges de certification. Pour en ajouter un : copier un bloc <li>,
+                     changer l'image, le titre, l'organisme et le lien de vérification.
+                     Le lien "Vérifier" permet au recruteur de contrôler que le badge
+                     est authentique sur le site de l'organisme qui l'a délivré. -->
+                <h3 class="sous-titre">Badges &amp; certifications</h3>
+                <ul class="badges">
+                    <li>
+                        <!-- "badge-certificat" : image en format paysage (et non carrée) -->
+                        <img class="badge-certificat" src="certificat-udemy-python.jpg" alt="Certificat Udemy de fin de formation Développeur Python">
+                        <div>
+                            <h4>Développeur Python</h4>
+                            <p>Udemy · 69,5 h · décembre 2026</p>
+                            <a class="badge-verifier" href="https://ude.my/UC-b7e25ef2-f041-426a-9634-dd4f9d99453f" target="_blank" rel="noopener">Vérifier le certificat ↗</a>
+                        </div>
+                    </li>
+                    <li>
+                        <img src="badge-cisco-hardware-basics.png" alt="Badge Cisco Networking Academy : Computer Hardware Basics">
+                        <div>
+                            <h4>Computer Hardware Basics</h4>
+                            <p>Cisco Networking Academy</p>
+                            <a class="badge-verifier" href="https://www.credly.com/badges/b7f0259d-3ca3-42dc-b3f8-5184a64908d4" target="_blank" rel="noopener">Vérifier le badge ↗</a>
+                        </div>
+                    </li>
+                    <li>
+                        <!-- Pas d'image officielle : un carré "EN" dessiné en CSS la remplace -->
+                        <span class="badge-texte" aria-hidden="true">EN</span>
+                        <div>
+                            <h4>Anglais · TOEIC 780 / 990</h4>
+                            <p>Anglais professionnel, utile pour la documentation technique et la veille cyber</p>
+                        </div>
+                    </li>
+                </ul>
 
-            <!-- SECTION FRAME BLANCHE -->
-            <div class="section-frame">
-                <iframe src="contact-frame.html" scrolling="no"></iframe>
+                <h3 class="sous-titre">Autres diplômes</h3>
+                <ul class="diplomes">
+                    <li>
+                        <h4>Licence commerce</h4>
+                        <p>Spécialisation sport</p>
+                    </li>
+                    <li>
+                        <h4>BPJEPS VTT</h4>
+                        <p>Moniteur VTT, diplôme d'État de niveau bac</p>
+                    </li>
+                </ul>
             </div>
-        </div>
-    </body>
-</html>
+        </section>
 
+        <!-- =========================================================
+             05. CONTACT
+             ========================================================= -->
+        <section class="section section-alternee contact" id="contact">
+            <div class="conteneur">
+                <p class="section-label">// 05. contact</p>
+                <h2 class="section-titre">Me contacter</h2>
+                <p class="contact-texte">Une question, une opportunité ou simplement envie d'échanger sur un projet ? Écrivez-moi.</p>
+                <div class="hero-boutons">
+                    <a class="bouton bouton-plein" href="mailto:alexfarina84420@proton.me?subject=Contact%20depuis%20site%20web">alexfarina84420@proton.me</a>
+                    <a class="bouton bouton-contour" href="tel:+33644270699">06 44 27 06 99</a>
+                    <a class="bouton bouton-contour" href="https://www.linkedin.com/in/alexandrefarina" target="_blank" rel="noopener">LinkedIn ↗</a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="pied">
+        <div class="conteneur">
+            <p>© Alexandre Farina</p>
+            <p>Fait main en HTML &amp; CSS</p>
+        </div>
+    </footer>
+
+</body>
+</html>
