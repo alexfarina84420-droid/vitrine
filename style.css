@@ -664,6 +664,54 @@ strong {
     margin: 48px 0 16px;
 }
 
+/* Badges de certification : image du badge + titre + lien de vérification */
+.badges {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+    max-width: 780px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.badges li {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 16px 20px;
+    background-color: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: var(--arrondi);
+    transition: border-color 0.2s;
+}
+
+.badges li:hover {
+    border-color: var(--accent);
+}
+
+.badges img {
+    width: 84px;
+    height: 84px;
+    flex-shrink: 0; /* l'image ne rétrécit pas si le texte est long */
+}
+
+.badges h4 {
+    margin: 0 0 2px;
+    font-size: 1rem;
+}
+
+.badges p {
+    margin: 0 0 6px;
+    font-size: 0.9rem;
+    color: var(--texte-doux);
+}
+
+.badge-verifier {
+    font-family: var(--police-code);
+    font-size: 0.85rem;
+}
+
 /* Les diplômes hors informatique : cartes simples et discrètes,
    placées côte à côte (elles passent à la ligne si besoin). */
 .diplomes {
