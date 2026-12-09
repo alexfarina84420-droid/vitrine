@@ -8,10 +8,10 @@
     <!-- Couleur de la barre du navigateur sur mobile -->
     <meta name="theme-color" content="#0d1117">
     <title>Alexandre Farina | Développement &amp; Cybersécurité</title>
-    <!-- "?v=2" : numéro de version. À augmenter (v=3, v=4...) à chaque modification
+    <!-- "?v=3" : numéro de version. À augmenter (v=4, v=5...) à chaque modification
          de style.css ou theme.js, pour forcer les navigateurs à recharger le fichier
          au lieu de garder l'ancienne version en mémoire (cache). -->
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
     <!-- Mode clair / sombre : chargé tôt pour éviter un flash de couleur -->
     <script src="theme.js?v=2"></script>
 </head>
@@ -152,16 +152,23 @@
                         </div>
                     </a>
 
-                    <a class="carte-projet" href="cesar/index.html">
-                        <img src="cesar-miniature.png" alt="Console du programme Code César affichant une attaque par force brute">
+                    <a class="carte-projet" href="outils/index.html">
+                        <img src="outils-miniature.png" alt="Console de la boîte à outils listant les quatre programmes Python">
                         <div class="carte-projet-contenu">
-                            <h3>Code César</h3>
-                            <p>Chiffrement, déchiffrement et attaque par force brute, avec rapport d'investigation. Exécutable dans le navigateur.</p>
+                            <h3>Boîte à outils Python</h3>
+                            <p>Petits programmes codés à la main, exécutables dans le navigateur :</p>
+                            <!-- Liste des outils, affichée façon terminal (style.css) -->
+                            <ul class="carte-liste-outils">
+                                <li>Code César : chiffrement et force brute</li>
+                                <li>Générateur de mots de passe</li>
+                                <li>Convertisseur de bases</li>
+                                <li>Alphabet OTAN</li>
+                            </ul>
                             <ul class="etiquettes">
                                 <li>Python</li>
                                 <li>Cryptographie</li>
                             </ul>
-                            <span class="carte-projet-lien">Essayer le programme →</span>
+                            <span class="carte-projet-lien">Ouvrir la boîte à outils →</span>
                         </div>
                     </a>
 

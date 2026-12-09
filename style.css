@@ -719,6 +719,22 @@ html[data-theme="clair"] .icone-lune {
     font-size: 0.95rem;
 }
 
+/* Liste des outils dans la carte "Boîte à outils" : police de code et
+   petite flèche verte, comme les listes des fenêtres terminal */
+.carte-liste-outils {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--police-code);
+    font-size: 0.85rem;
+    line-height: 1.7;
+}
+
+.carte-liste-outils li::before {
+    content: "> ";
+    color: var(--accent);
+}
+
 /* "Voir le projet →" collé en bas de la carte */
 .carte-projet-lien {
     margin-top: auto;

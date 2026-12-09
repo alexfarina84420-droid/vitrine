@@ -1,8 +1,9 @@
 /* =====================================================================
-   CONSOLE WEB DU CODE CÉSAR (côté page)
+   BOÎTE À OUTILS : CONSOLE WEB (côté page)
    ---------------------------------------------------------------------
-   Ce script affiche la console et transmet les réponses du visiteur au
-   programme Python, qui tourne dans un "worker" (voir worker.js).
+   Ce script gère le choix de l'outil, affiche la console et transmet
+   les réponses du visiteur au programme Python, qui tourne dans un
+   "worker" (voir worker.js).
 
    Pour input(), le worker se met en pause en attendant la réponse. On
    la lui transmet par une MÉMOIRE PARTAGÉE (SharedArrayBuffer), une
@@ -17,6 +18,14 @@ const saisie = document.getElementById("console-saisie");
 const boutonRelancer = document.getElementById("console-relancer");
 const zoneFichiers = document.getElementById("console-fichiers");
 const note = document.getElementById("console-note");
+const titreConsole = document.getElementById("console-titre");
+const boutonsOutils = document.querySelectorAll(".outil-bouton");
+const descriptions = document.querySelectorAll(".outil-description");
+
+// Message affiché tant qu'aucun outil n'est choisi
+const MESSAGE_ACCUEIL = "Choisissez un outil ci-dessus pour le lancer.";
+
+let outilCourant = null; // nom de l'outil lancé (ex. "cesar")
 
 // Taille maximale d'une réponse : 4 Ko, largement assez pour un message
 const TAILLE_TAMPON = 4096;
@@ -97,6 +106,9 @@ function ajouterFichier(nom, contenu) {
  * Lance (ou relance) le programme dans un nouveau worker.
  */
 function lancer() {
+    if (!outilCourant) {
+        return;
+    }
     if (worker) {
         worker.terminate(); // arrête l'ancien programme
     }
@@ -108,7 +120,7 @@ function lancer() {
     drapeau = new Int32Array(tampon, 0, 2);
     octets = new Uint8Array(tampon, 8);
 
-    worker = new Worker("worker.js?v=1", { type: "module" });
+    worker = new Worker("worker.js?v=2", { type: "module" });
     worker.onmessage = function (evenement) {
         const message = evenement.data;
         if (message.type === "pret") {
@@ -126,7 +138,7 @@ function lancer() {
             boutonRelancer.hidden = false;
         }
     };
-    worker.postMessage({ type: "demarrer", tampon: tampon });
+    worker.postMessage({ type: "demarrer", tampon: tampon, outil: outilCourant });
     boutonRelancer.hidden = false;
 }
 
@@ -147,11 +159,59 @@ zoneConsole.addEventListener("click", function () {
 
 boutonRelancer.addEventListener("click", lancer);
 
+/**
+ * Sélectionne un outil : met son bouton en avant, affiche sa
+ * description, met à jour le titre de la console, puis le lance.
+ * @param {string} outil - nom de l'outil (attribut data-outil)
+ */
+function choisirOutil(outil) {
+    outilCourant = outil;
+
+    for (const bouton of boutonsOutils) {
+        // aria-pressed : indique aux lecteurs d'écran le bouton actif,
+        // et sert aussi au CSS pour le mettre en couleur
+        bouton.setAttribute("aria-pressed", bouton.dataset.outil === outil ? "true" : "false");
+    }
+    for (const description of descriptions) {
+        description.hidden = description.dataset.outil !== outil;
+    }
+    titreConsole.textContent = "alexandre@portfolio: ~/outils/" + outil + " $ python main.py";
+
+    // L'adresse de la page garde l'outil choisi (ex. outils/#mdp) :
+    // on peut ainsi partager un lien direct vers un outil.
+    history.replaceState(null, "", "#" + outil);
+
+    lancer();
+}
+
 // La mémoire partagée n'existe que si la page est isolée (en-têtes du
 // .htaccess) et si le navigateur la gère. Sinon, on prévient le visiteur.
 if (window.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined") {
-    lancer();
+    for (const bouton of boutonsOutils) {
+        bouton.addEventListener("click", function () {
+            choisirOutil(bouton.dataset.outil);
+            // Sur téléphone, la console est sous la liste des outils :
+            // on fait défiler la page jusqu'à la description de l'outil
+            // choisi, pour que le visiteur voie le programme démarrer.
+            const description = document.querySelector(`.outil-description[data-outil="${bouton.dataset.outil}"]`);
+            description.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
+
+    // Lien direct vers un outil (ex. outils/#cesar) : on le lance.
+    // Sinon, on attend que le visiteur choisisse : Python (13 Mo) n'est
+    // téléchargé qu'à ce moment-là.
+    const outilDemande = location.hash.slice(1);
+    const boutonDemande = [...boutonsOutils].find((b) => b.dataset.outil === outilDemande);
+    if (boutonDemande) {
+        choisirOutil(outilDemande);
+    } else {
+        sortie.textContent = MESSAGE_ACCUEIL;
+    }
 } else {
     sortie.textContent = "";
     note.hidden = false;
+    for (const bouton of boutonsOutils) {
+        bouton.disabled = true;
+    }
 }

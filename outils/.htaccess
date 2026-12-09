@@ -1,5 +1,5 @@
 # =====================================================================
-# RÉGLAGES PROPRES À LA CONSOLE PYTHON (dossier cesar/)
+# RÉGLAGES PROPRES À LA CONSOLE PYTHON (dossier outils/)
 # ---------------------------------------------------------------------
 # Ces lignes remplacent, pour ce dossier seulement, certains en-têtes du
 # .htaccess principal. Le reste (HTTPS, sécurité...) continue de s'appliquer.
