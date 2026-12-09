@@ -54,6 +54,10 @@ jobs:
           server: ${{ secrets.OVH_FTP_SERVEUR }}
           username: ${{ secrets.OVH_FTP_UTILISATEUR }}
           password: ${{ secrets.OVH_FTP_MOT_DE_PASSE }}
+          # Protocole de transfert : "ftps" chiffre la connexion (TLS), donc
+          # le mot de passe ne voyage plus en clair. Sans cette ligne, l'action
+          # utilise "ftp", non chiffré.
+          protocol : ftps
           # Dossier du site sur l'hébergement OVH (le "/" final est obligatoire)
           server-dir: ./www/
           # Fichiers du dépôt à ne PAS envoyer en ligne
