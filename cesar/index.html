@@ -2,106 +2,17 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Code César : programme Python de chiffrement et d'attaque par force brute, exécutable dans le navigateur.">
-    <meta name="theme-color" content="#0d1117">
-    <title>Code César, programme Python | Alexandre Farina</title>
-    <link rel="stylesheet" href="../style.css?v=2">
-    <link rel="stylesheet" href="console.css?v=1">
-    <script src="../theme.js?v=2"></script>
-    <!-- type="module" : nécessaire pour lancer le worker en module -->
-    <script src="terminal.js?v=1" type="module"></script>
+    <!-- =============================================================
+         ANCIENNE ADRESSE DU CODE CÉSAR
+         Le programme a rejoint la Boîte à outils (dossier outils/).
+         Cette page renvoie automatiquement les anciens liens vers le
+         bon outil : la balise "refresh" redirige après 0 seconde.
+         ============================================================= -->
+    <meta http-equiv="refresh" content="0; url=../outils/#cesar">
+    <meta name="robots" content="noindex">
+    <title>Code César | Alexandre Farina</title>
 </head>
 <body>
-
-    <!-- =============================================================
-         EN-TÊTE : identique sur toutes les pages. Les liens du menu
-         ramènent vers les sections de la page d'accueil.
-         ============================================================= -->
-    <header class="entete">
-        <div class="conteneur">
-            <a class="logo" href="../index.html">~/alexandre<span>.farina</span></a>
-            <div class="entete-droite">
-                <nav aria-label="Menu principal">
-                    <ul class="menu">
-                        <li><a href="../index.html#apropos">à-propos</a></li>
-                        <li><a href="../index.html#parcours">parcours</a></li>
-                        <li><a href="../index.html#projets">projets</a></li>
-                        <li><a href="../index.html#formations">formations</a></li>
-                        <li><a href="../index.html#contact">contact</a></li>
-                    </ul>
-                </nav>
-                <!-- Bouton de changement de thème (géré par theme.js).
-                     Les deux icônes sont dessinées en SVG ; le CSS n'en affiche
-                     qu'une selon le thème actif. -->
-                <button class="bouton-theme" type="button" aria-label="Changer de thème">
-                    <svg class="icone-soleil" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-                    <svg class="icone-lune" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <main>
-
-        <!-- =========================================================
-             EN-TÊTE DU PROJET
-             ========================================================= -->
-        <section class="projet-entete">
-            <div class="conteneur">
-                <a class="lien-retour" href="../index.html#projets">← cd ../projets</a>
-                <p class="section-label">// portfolio</p>
-                <h1>Code César : chiffrement et force brute</h1>
-                <ul class="etiquettes" aria-label="Technologies utilisées">
-                    <li>Python</li>
-                    <li>Cryptographie</li>
-                    <li>Pyodide</li>
-                </ul>
-            </div>
-        </section>
-
-        <section class="section">
-            <div class="conteneur">
-                <div class="cesar-intro">
-                    <p>Un programme en <strong>Python</strong>, codé de A à Z, autour du plus ancien des chiffrements : le <strong>code César</strong>. Il permet de chiffrer un message avec un décalage choisi, de le déchiffrer quand on connaît la clé, ou de le casser par <strong>force brute</strong> en testant les 25 décalages possibles. Le résultat de l'attaque, avec une piste trouvée par <strong>analyse de fréquence</strong>, peut être enregistré dans un rapport texte.</p>
-                    <p>Le message est <strong>insensible à la casse</strong> (« Bonjour » et « BONJOUR » donnent le même résultat, affiché en majuscules). Seules les lettres de A à Z sont décalées : les espaces, la ponctuation, les chiffres et les lettres accentuées restent tels quels.</p>
-                    <p>Le programme tourne ci-dessous, <strong>directement dans votre navigateur</strong> grâce à Pyodide (Python compilé en WebAssembly). Rien n'est exécuté ni enregistré sur le serveur.</p>
-                </div>
-
-                <!-- =====================================================
-                     CONSOLE : la sortie du programme s'affiche dans
-                     #console-sortie, et le champ #console-saisie apparaît
-                     juste après quand le programme attend une réponse
-                     (input). Le tout est géré par terminal.js.
-                     Attention : pas d'espace ni de retour à la ligne entre
-                     les balises de .console-contenu, car le CSS affiche
-                     les espaces tels quels (white-space: pre-wrap).
-                     ===================================================== -->
-                <div class="terminal console">
-                    <div class="terminal-barre">
-                        <span></span><span></span><span></span>
-                        <p class="terminal-titre">alexandre@portfolio: ~/code_cesar $ python main.py</p>
-                    </div>
-                    <div class="terminal-contenu console-contenu" id="console"><span class="console-sortie" id="console-sortie">Chargement de Python dans votre navigateur (environ 13 Mo, seulement la première fois)…</span><input class="console-saisie" id="console-saisie" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Votre réponse au programme" hidden></div>
-                </div>
-
-                <div class="console-actions">
-                    <button class="bouton bouton-contour" id="console-relancer" type="button" hidden>↻ Relancer le programme</button>
-                    <!-- Les boutons de téléchargement des fichiers écrits par le programme s'ajoutent ici -->
-                    <div class="console-fichiers" id="console-fichiers"></div>
-                </div>
-                <p class="console-note" id="console-note" hidden>Ce navigateur ne permet pas de lancer la console. Essayez avec une version récente de Firefox, Chrome, Edge ou Safari.</p>
-            </div>
-        </section>
-
-    </main>
-
-    <footer class="pied">
-        <div class="conteneur">
-            <p>© Alexandre Farina</p>
-            <p>Fait main en HTML &amp; CSS</p>
-        </div>
-    </footer>
-
+    <p>Le Code César a rejoint la <a href="../outils/#cesar">Boîte à outils</a>.</p>
 </body>
 </html>

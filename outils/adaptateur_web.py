@@ -2,8 +2,8 @@
 =====================================================================
 ADAPTATEUR WEB : faire tourner un programme console dans le navigateur
 ---------------------------------------------------------------------
-Ce fichier est exécuté AVANT le programme du code César. Il ne touche
-pas au code du programme : il prépare seulement l'environnement pour
+Ce fichier est exécuté AVANT chaque outil de la boîte à outils. Il ne
+touche pas au code des programmes : il prépare seulement l'environnement pour
 que les quelques fonctions qui n'existent pas dans un navigateur
 fonctionnent quand même.
 

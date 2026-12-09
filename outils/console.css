@@ -1,14 +1,80 @@
 /* =====================================================================
-   STYLE DE LA CONSOLE PYTHON (page du code César)
+   STYLE DE LA BOÎTE À OUTILS (choix de l'outil + console Python)
    ---------------------------------------------------------------------
    La fenêtre réutilise le composant .terminal de style.css. Ce fichier
    n'ajoute que ce qui est propre à la console interactive.
    ===================================================================== */
 
-.cesar-intro {
+.outils-intro,
+.outil-description {
     max-width: 760px;
-    margin-bottom: 32px;
     color: var(--texte-doux);
+}
+
+.outils-intro {
+    margin-bottom: 24px;
+}
+
+/* --- Liste des outils : une grille de boutons --------------------- */
+.outils-liste {
+    display: grid;
+    /* autant de colonnes de 200px minimum que la largeur le permet */
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin: 0 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.outil-bouton {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--bordure);
+    border-radius: var(--arrondi);
+    background-color: var(--surface);
+    color: var(--texte);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.outil-bouton:hover {
+    border-color: var(--accent);
+}
+
+/* L'outil choisi (aria-pressed="true", posé par terminal.js) */
+.outil-bouton[aria-pressed="true"] {
+    border-color: var(--accent);
+    background-color: var(--accent-transparent);
+}
+
+.outil-bouton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.outil-nom {
+    font-family: var(--police-code);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.outil-resume {
+    font-size: 0.85rem;
+    color: var(--texte-doux);
+}
+
+/* Description de l'outil choisi, juste au-dessus de la console.
+   scroll-margin-top : quand la page défile jusqu'à elle, on garde de
+   la place pour la barre du haut, qui reste collée à l'écran. */
+.outil-description {
+    margin-bottom: 24px;
+    scroll-margin-top: calc(var(--hauteur-entete) + 16px);
 }
 
 /* Zone de texte de la console : hauteur fixe et défilement, comme un

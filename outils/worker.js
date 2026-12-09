@@ -15,7 +15,7 @@
                       { type: "fichier", nom, contenu }  fichier écrit par le programme
                       { type: "pret" }            Python est chargé
                       { type: "fin" }             le programme est terminé
-     page -> worker : { type: "demarrer", tampon }  (une seule fois)
+     page -> worker : { type: "demarrer", tampon, outil }  (une seule fois)
    La réponse du joueur, elle, passe par une mémoire partagée (voir
    lireSaisie), car le worker est bloqué et ne lit plus ses messages.
 
@@ -25,8 +25,19 @@
 
 import { loadPyodide } from "../pyodide/pyodide.mjs";
 
-// Fichiers Python du programme (version web corrigée, voir les commentaires CORRECTION)
-const FICHIERS_PROGRAMME = ["bibliotheque_fonctions.py", "main.py"];
+// Les outils de la boîte à outils : pour chacun, le dossier dans
+// programmes/ et la liste de ses fichiers Python. "main.py" est
+// toujours le fichier lancé. Pour ajouter un outil : créer son dossier
+// dans programmes/, l'ajouter ici, puis ajouter son bouton dans
+// index.html (même nom dans data-outil).
+// Cette liste sert aussi de sécurité : le worker refuse tout nom
+// d'outil qui n'y figure pas.
+const OUTILS = {
+    cesar: ["bibliotheque_fonctions.py", "main.py"],
+    mdp: ["main.py"],
+    convertisseur: ["main.py"],
+    otan: ["main.py"],
+};
 
 // Mémoire partagée avec la page, pour recevoir ce que tape le joueur :
 //   case 0 : drapeau (0 = rien reçu, 1 = une réponse est prête)
@@ -65,7 +76,14 @@ function pause(ms) {
 /**
  * Charge Python, prépare l'environnement, puis lance le programme.
  */
-async function demarrer(tampon) {
+async function demarrer(tampon, outil) {
+    // Outil inconnu (adresse bricolée, par exemple) : on s'arrête là
+    if (!Object.hasOwn(OUTILS, outil)) {
+        postMessage({ type: "sortie", texte: "Outil inconnu.\n" });
+        postMessage({ type: "fin" });
+        return;
+    }
+
     drapeau = new Int32Array(tampon, 0, 2);
     octets = new Uint8Array(tampon, 8);
 
@@ -90,10 +108,16 @@ async function demarrer(tampon) {
     });
 
     // On copie les fichiers Python dans le disque virtuel du navigateur
-    for (const nom of ["adaptateur_web.py", ...FICHIERS_PROGRAMME.map((f) => "programme/" + f)]) {
-        const reponse = await fetch(nom);
+    // (l'adaptateur est commun à tous les outils, le reste vient du
+    // dossier de l'outil choisi)
+    const fichiers = [["adaptateur_web.py", "adaptateur_web.py"]];
+    for (const nom of OUTILS[outil]) {
+        fichiers.push(["programmes/" + outil + "/" + nom, nom]);
+    }
+    for (const [adresse, nom] of fichiers) {
+        const reponse = await fetch(adresse);
         const code = await reponse.text();
-        pyodide.FS.writeFile(nom.replace("programme/", ""), code);
+        pyodide.FS.writeFile(nom, code);
     }
 
     postMessage({ type: "pret" });
@@ -120,6 +144,6 @@ import adaptateur_web
 // Premier message de la page : on démarre
 self.onmessage = function (evenement) {
     if (evenement.data.type === "demarrer") {
-        demarrer(evenement.data.tampon);
+        demarrer(evenement.data.tampon, evenement.data.outil);
     }
 };
