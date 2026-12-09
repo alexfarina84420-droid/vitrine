@@ -1,27 +1,42 @@
 # =====================================================================
-# DÉPLOIEMENT AUTOMATIQUE VERS L'HÉBERGEMENT OVH
+# DÉPLOIEMENT AUTOMATIQUE VERS L'HÉBERGEMENT OVH (SFTP)
 # ---------------------------------------------------------------------
 # À chaque fois que la branche "main" reçoit des modifications (par
 # exemple quand tu fusionnes une pull request), GitHub lance ce script
 # sur un de ses serveurs. Il envoie les fichiers du site sur ton
-# hébergement OVH par FTP, comme le ferait FileZilla, mais tout seul.
+# hébergement OVH en SFTP (connexion chiffrée par SSH), comme le ferait
+# FileZilla avec une adresse "sftp://", mais tout seul.
 #
-# Les identifiants FTP ne sont JAMAIS écrits dans ce fichier : ils sont
+# Le travail est fait par le script .github/scripts/deployer-ovh.sh,
+# qui utilise l'outil "lftp". Aucune action tierce n'est utilisée :
+# tout le code qui manipule ton mot de passe est dans ce dépôt.
+#
+# Les identifiants ne sont JAMAIS écrits dans ce fichier : ils sont
 # rangés dans les "secrets" du dépôt (Settings > Secrets and variables
 # > Actions), que personne ne peut relire, pas même toi.
 #   - OVH_FTP_SERVEUR      ex. ftp.cluster0XX.hosting.ovh.net
 #   - OVH_FTP_UTILISATEUR  ton identifiant FTP OVH
 #   - OVH_FTP_MOT_DE_PASSE ton mot de passe FTP OVH
+#   - OVH_SFTP_EMPREINTE   empreinte de la clé du serveur, au format
+#                          SHA256:... (relevée dans FileZilla)
 # =====================================================================
 
 name: Déploiement OVH
 
 on:
   # Déclenchement automatique : à chaque envoi sur la branche main
+  # (envoi RÉEL des fichiers).
   push:
     branches: [main]
-  # Déclenchement manuel : bouton "Run workflow" dans l'onglet Actions
+  # Déclenchement manuel : bouton "Run workflow" dans l'onglet Actions.
+  # Une case à cocher permet de choisir le mode simulation : cochée par
+  # défaut, pour qu'un clic distrait n'envoie rien.
   workflow_dispatch:
+    inputs:
+      simulation:
+        description: "Simulation (--dry-run) : afficher ce qui serait envoyé, sans rien envoyer"
+        type: boolean
+        default: true
 
 # Une seule mise en ligne à la fois : si deux fusions arrivent coup sur
 # coup, la seconde attend que la première soit terminée.
@@ -37,28 +52,39 @@ permissions:
 jobs:
   deployer:
     runs-on: ubuntu-latest
+    # Sécurité : si le serveur ne répond plus, on n'attend pas 6 heures.
+    timeout-minutes: 15
     steps:
-      # 1. Récupère les fichiers du dépôt sur le serveur de GitHub
+      # 1. Récupère les fichiers du dépôt sur le serveur de GitHub.
+      #    persist-credentials: false évite de laisser le jeton GitHub
+      #    sur la machine une fois le code récupéré (on n'en a plus besoin).
       - name: Récupérer le code
         uses: actions/checkout@v4
-
-      # 2. Envoie les fichiers sur OVH. L'action ne renvoie que les
-      #    fichiers modifiés depuis la dernière fois (elle garde une
-      #    liste dans un petit fichier .ftp-deploy-sync-state.json).
-      #    Elle est "épinglée" sur une version précise (le long code
-      #    après @) pour qu'une modification malveillante de l'action
-      #    ne puisse pas s'exécuter chez nous sans qu'on le décide.
-      - name: Envoyer le site sur OVH
-        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6
         with:
-          server: ${{ secrets.OVH_FTP_SERVEUR }}
-          username: ${{ secrets.OVH_FTP_UTILISATEUR }}
-          password: ${{ secrets.OVH_FTP_MOT_DE_PASSE }}
-          # Dossier du site sur l'hébergement OVH (le "/" final est obligatoire)
-          server-dir: ./www/
-          # Fichiers du dépôt à ne PAS envoyer en ligne
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .github/**
-            README.md
+          persist-credentials: false
+
+      # 2. Installe lftp, l'outil qui envoie les fichiers en SFTP.
+      #    (ssh, ssh-keyscan et ssh-keygen sont déjà présents.)
+      - name: Installer lftp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+
+      # 3. Lance le script d'envoi. Les secrets lui sont transmis par des
+      #    variables d'environnement, jamais dans la ligne de commande.
+      #    LFTP_PASSWORD porte ce nom précis car lftp le lit directement
+      #    grâce à son option --env-password.
+      - name: Envoyer le site sur OVH
+        env:
+          OVH_HOTE: ${{ secrets.OVH_FTP_SERVEUR }}
+          OVH_UTILISATEUR: ${{ secrets.OVH_FTP_UTILISATEUR }}
+          LFTP_PASSWORD: ${{ secrets.OVH_FTP_MOT_DE_PASSE }}
+          OVH_EMPREINTE: ${{ secrets.OVH_SFTP_EMPREINTE }}
+          OVH_PORT: "22"
+          # Dossier du site chez OVH (la racine web d'un mutualisé OVH)
+          DOSSIER_DISTANT: www
+          DOSSIER_DEPOT: ${{ github.workspace }}
+          # Lancement manuel : on suit la case "simulation".
+          # Push sur main : envoi réel ("false").
+          SIMULATION: ${{ github.event_name == 'workflow_dispatch' && inputs.simulation || 'false' }}
+        run: bash .github/scripts/deployer-ovh.sh
