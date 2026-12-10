@@ -6,9 +6,10 @@
     <meta name="description" content="Projet : site web de pizzeria réalisé en Python / Django.">
     <meta name="theme-color" content="#0d1117">
     <title>Site web pour un restaurant | Alexandre Farina</title>
-    <!-- "?v=3" : numéro de version. À augmenter (v=4, v=5...) à chaque modification
-         de style.css ou theme.js, pour forcer les navigateurs à recharger le fichier
-         au lieu de garder l'ancienne version en mémoire (cache). -->
+    <!-- "?v=3" : numéro de version, qui force les navigateurs à recharger le
+         fichier au lieu de garder l'ancienne version en mémoire (cache).
+         Plus besoin de l'augmenter à la main : au déploiement, le script
+         .github/scripts/deployer-ovh.sh le remplace par l'identifiant du commit. -->
     <link rel="stylesheet" href="style.css?v=3">
     <!-- Mode clair / sombre : chargé tôt pour éviter un flash de couleur -->
     <script src="theme.js?v=2"></script>
@@ -100,6 +101,7 @@
         <div class="conteneur">
             <p>© Alexandre Farina</p>
             <p>Fait main en HTML &amp; CSS</p>
+            <p><a href="mentions-legales.html">Mentions légales et confidentialité</a></p>
         </div>
     </footer>
 

@@ -55,6 +55,21 @@
 Options -Indexes
 
 # ---------------------------------------------------------------------
+# 3 bis. Fichiers qui ne doivent jamais être lisibles depuis le web
+#   - les fichiers "cachés" (nom qui commence par un point), comme
+#     .ftp-deploy-sync-state.json, laissé sur le serveur par l'ancien
+#     déploiement FTP : il liste tous les fichiers du site. Le nouveau
+#     déploiement (SFTP) ne supprime rien chez OVH, il est donc
+#     peut-être encore là. Les .htaccess étaient déjà protégés.
+#   - test-php.php : la page de test de PHP, retirée du dépôt, qui
+#     pourrait encore traîner sur le serveur pour la même raison.
+#   Résultat : le serveur répond "403 Interdit" pour ces fichiers.
+# ---------------------------------------------------------------------
+<FilesMatch "^(\.|test-php\.php$)">
+    Require all denied
+</FilesMatch>
+
+# ---------------------------------------------------------------------
 # 4. Cache : le navigateur doit redemander au serveur si les pages, le
 #    CSS et le JavaScript ont changé avant de réutiliser sa copie. Sans
 #    ça, un téléphone peut garder une ancienne version du style pendant

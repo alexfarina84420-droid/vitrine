@@ -1,6 +1,6 @@
 # =====================================================================
 # PYODIDE : Python compilé en WebAssembly, pour exécuter des programmes
-# Python dans le navigateur (utilisé par la page cesar/).
+# Python dans le navigateur (utilisé par la Boîte à outils, dossier outils/).
 # Version 314.0.8, licence MPL-2.0 (https://pyodide.org).
 # ---------------------------------------------------------------------
 # Ces fichiers sont chargés par un worker de la page cesar/, qui a
