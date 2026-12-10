@@ -74,9 +74,15 @@ function envoyerSaisie() {
     saisie.hidden = true;
     afficher(texte + "\n", "console-reponse");
 
-    const encode = new TextEncoder().encode(texte).slice(0, TAILLE_TAMPON);
-    octets.set(encode);
-    drapeau[1] = encode.length;
+    // CORRECTION (B6) : une réponse trop longue était coupée net, parfois
+    // au milieu d'une lettre accentuée (qui prend 2 octets en UTF-8).
+    // encodeInto() remplit un tableau de taille fixe en ne mettant que des
+    // caractères complets, et indique combien d'octets il a écrits.
+    // (On passe par un tableau normal : encodeInto refuse la mémoire partagée.)
+    const temporaire = new Uint8Array(TAILLE_TAMPON);
+    const { written } = new TextEncoder().encodeInto(texte, temporaire);
+    octets.set(temporaire.subarray(0, written));
+    drapeau[1] = written;
     Atomics.store(drapeau, 0, 1); // "une réponse est prête"
     Atomics.notify(drapeau, 0);   // réveille le worker
 }
@@ -87,9 +93,15 @@ function envoyerSaisie() {
  * (un fichier en mémoire) et un lien de téléchargement vers lui.
  */
 function ajouterFichier(nom, contenu) {
+    // CORRECTION (B6) : on ne garde que le nom du fichier, sans dossier
+    // ("rapports/a.txt" -> "a.txt"), et on en donne un par défaut si le
+    // programme a utilisé un nom vide.
+    nom = String(nom).split("/").pop().trim() || "fichier.txt";
+
     // Si le même fichier est réécrit, on remplace l'ancien bouton
     const ancien = zoneFichiers.querySelector(`[data-nom="${CSS.escape(nom)}"]`);
     if (ancien) {
+        URL.revokeObjectURL(ancien.href); // libère l'ancien fichier en mémoire
         ancien.remove();
     }
     const blob = new Blob([contenu], { type: "text/plain;charset=utf-8" });
@@ -114,13 +126,18 @@ function lancer() {
     }
     sortie.textContent = "Chargement de Python dans votre navigateur (environ 13 Mo, seulement la première fois)…";
     saisie.hidden = true;
+    // CORRECTION (B6) : chaque lien de téléchargement garde son fichier en
+    // mémoire tant qu'on ne le "révoque" pas. On les libère avant de vider.
+    for (const lien of zoneFichiers.querySelectorAll("a")) {
+        URL.revokeObjectURL(lien.href);
+    }
     zoneFichiers.replaceChildren();
 
     tampon = new SharedArrayBuffer(8 + TAILLE_TAMPON);
     drapeau = new Int32Array(tampon, 0, 2);
     octets = new Uint8Array(tampon, 8);
 
-    worker = new Worker("worker.js?v=2", { type: "module" });
+    worker = new Worker("worker.js?v=4", { type: "module" });
     worker.onmessage = function (evenement) {
         const message = evenement.data;
         if (message.type === "pret") {

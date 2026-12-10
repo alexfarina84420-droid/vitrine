@@ -46,6 +46,23 @@ const OUTILS = {
 let drapeau = null;
 let octets = null;
 
+// Suivi du chargement de Python (voir signalerEchecChargement)
+let pythonCharge = false;
+let echecSignale = false;
+
+/**
+ * Prévient la page que Python n'a pas pu être chargé (une seule fois).
+ */
+function signalerEchecChargement() {
+    if (echecSignale || pythonCharge) {
+        return;
+    }
+    echecSignale = true;
+    postMessage({ type: "pret" }); // efface le message "Chargement..."
+    postMessage({ type: "sortie", texte: "Impossible de charger Python dans ce navigateur.\nVérifiez votre connexion, puis relancez le programme.\n" });
+    postMessage({ type: "fin" });
+}
+
 // Petite mémoire partagée qui sert juste à "dormir" (voir pause)
 const memoirePause = new Int32Array(new SharedArrayBuffer(4));
 
@@ -87,7 +104,23 @@ async function demarrer(tampon, outil) {
     drapeau = new Int32Array(tampon, 0, 2);
     octets = new Uint8Array(tampon, 8);
 
-    const pyodide = await loadPyodide({ indexURL: "../pyodide/" });
+    // CORRECTION (B4) : si Pyodide ne se charge pas (connexion coupée,
+    // navigateur trop ancien, fichier manquant...), on prévient le
+    // visiteur au lieu de rester bloqué sur "Chargement..." pour toujours.
+    // Certaines erreurs remontent par loadPyodide (try/catch), d'autres
+    // arrivent "à côté", en promesse rejetée : voir signalerEchecChargement
+    // et l'écouteur "unhandledrejection" en bas du fichier.
+    let pyodide;
+    try {
+        pyodide = await loadPyodide({ indexURL: "../pyodide/" });
+    } catch (erreur) {
+        signalerEchecChargement();
+        return;
+    }
+    if (echecSignale) {
+        return; // l'échec a déjà été annoncé pendant le chargement
+    }
+    pythonCharge = true;
 
     // Sortie du programme (print) : envoyée à la page au fur et à mesure.
     // "stream: true" gère les lettres accentuées coupées entre deux envois.
@@ -140,6 +173,17 @@ import adaptateur_web
     }
     postMessage({ type: "fin" });
 }
+
+// Une promesse rejetée que personne n'attend (ex. téléchargement du
+// fichier .wasm de Python qui échoue) : pendant le chargement, c'est
+// un échec de chargement. preventDefault() évite une erreur en double
+// dans la console.
+self.addEventListener("unhandledrejection", function (evenement) {
+    if (!pythonCharge) {
+        evenement.preventDefault();
+        signalerEchecChargement();
+    }
+});
 
 // Premier message de la page : on démarre
 self.onmessage = function (evenement) {

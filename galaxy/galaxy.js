@@ -90,7 +90,8 @@ const TAILLE_CLASSEMENT = 20;
    --------------------------------------------------------------------- */
 const NIVEAUX = [
     { niveau: 1,  minScore: 0,     maxScore: 400,   speedY: 1.10 },
-    { niveau: 2,  minScore: 300,   maxScore: 700,   speedY: 1.15 },
+    // CORRECTION : 400 (et non 300), pour commencer là où finit le niveau 1
+    { niveau: 2,  minScore: 400,   maxScore: 700,   speedY: 1.15 },
     { niveau: 3,  minScore: 700,   maxScore: 1200,  speedY: 1.20 },
     { niveau: 4,  minScore: 1200,  maxScore: 1800,  speedY: 1.23 },
     { niveau: 5,  minScore: 1800,  maxScore: 2500,  speedY: 1.27 },
@@ -1043,8 +1044,17 @@ async function envoyerAuServeur(donnees) {
 async function chargerClassement() {
     try {
         const reponse = await fetch(API_CLASSEMENT + "?action=classement");
+        // CORRECTION : si le serveur répond par une erreur (503...), sa
+        // réponse ne contient pas de classement. Avant, on affichait alors
+        // "Aucun score, sois le premier" au lieu de "indisponible".
+        if (!reponse.ok) {
+            throw new Error("Erreur du serveur");
+        }
         const resultat = await reponse.json();
-        etat.classement = resultat.classement || [];
+        if (!Array.isArray(resultat.classement)) {
+            throw new Error("Réponse inattendue");
+        }
+        etat.classement = resultat.classement;
         afficherClassement(null);
     } catch (erreur) {
         classementVide.textContent = "Classement indisponible.";
@@ -1160,6 +1170,21 @@ async function envoyerScore(evenement) {
         }
         etat.classement = resultat.classement;
         afficherClassement(pseudo);
+
+        // CORRECTION : le serveur peut accepter la requête sans enregistrer
+        // le score (enregistre: false). On l'explique au joueur au lieu
+        // de fermer le formulaire comme si tout s'était bien passé.
+        if (resultat.enregistre === false) {
+            if (resultat.raison === "meilleur_score_existant") {
+                pseudoMessage.textContent = pseudo + " a déjà un meilleur score : score non enregistré.";
+            } else {
+                pseudoMessage.textContent = "Score trop juste pour le top 20 : non enregistré.";
+            }
+            pseudoMessage.classList.add("erreur");
+            menuBouton.focus();
+            return; // le bouton OK reste désactivé : le ticket est utilisé
+        }
+
         pseudoFormulaire.hidden = true;
         menuBouton.focus();
     } catch (erreur) {

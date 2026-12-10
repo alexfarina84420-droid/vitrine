@@ -166,6 +166,23 @@ git -C "$DOSSIER_DEPOT" ls-files -z \
     | grep -z -v -E '^(\.github/|\.gitignore$|README\.md$)' \
     | (cd "$DOSSIER_DEPOT" && xargs -0 --no-run-if-empty cp --parents -t "$DOSSIER_A_PUBLIER")
 
+# Numéros de version automatiques : dans la COPIE à publier (pas dans
+# le dépôt), chaque "?v=3" des pages HTML et des scripts devient
+# "?v=<identifiant du commit>", ex. "?v=a1b2c3d". Chaque déploiement
+# change donc l'adresse des CSS/JS, et les navigateurs prennent la
+# nouvelle version sans qu'il faille penser à augmenter le numéro à la
+# main. GITHUB_SHA est fourni par GitHub Actions ; sans lui (lancement
+# à la main), on ne touche à rien. Le dossier pyodide/ (fichiers
+# officiels de Pyodide) est laissé intact.
+VERSION="${GITHUB_SHA:-}"
+VERSION="${VERSION:0:7}"
+if [[ "$VERSION" =~ ^[0-9a-f]{7}$ ]]; then
+    find "$DOSSIER_A_PUBLIER" -path "$DOSSIER_A_PUBLIER/pyodide" -prune -o \
+        -type f \( -name '*.html' -o -name '*.js' \) -print0 \
+        | xargs -0 --no-run-if-empty sed -i -E "s/\?v=[0-9]+\b/?v=$VERSION/g"
+    echo "Numéros de version des CSS/JS remplacés par $VERSION."
+fi
+
 # Garde-fous : le dossier ne doit pas être vide et doit contenir la page
 # d'accueil. Sinon on préfère ne rien envoyer.
 NB_FICHIERS="$(find "$DOSSIER_A_PUBLIER" -type f | wc -l)"

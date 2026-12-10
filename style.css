@@ -956,6 +956,44 @@ html[data-theme="clair"] .icone-lune {
     margin: 0;
 }
 
+.pied a {
+    color: var(--texte-doux);
+}
+
+.pied a:hover {
+    color: var(--accent);
+}
+
+/* ---- Page "Mentions légales et confidentialité" ---- */
+.texte-legal {
+    max-width: 780px;
+}
+
+.texte-legal h2 {
+    margin: 40px 0 12px;
+    font-size: 1.4rem;
+}
+
+.texte-legal h2:first-child {
+    margin-top: 0;
+}
+
+.texte-legal h3 {
+    margin: 24px 0 8px;
+    font-size: 1.05rem;
+    color: var(--accent);
+}
+
+.texte-legal p {
+    color: var(--texte-doux);
+}
+
+.texte-legal-maj {
+    margin-top: 40px;
+    font-family: var(--police-code);
+    font-size: 0.85rem;
+}
+
 
 /* ---------------------------------------------------------------------
    9. ADAPTATION MOBILE (RESPONSIVE)

@@ -38,6 +38,11 @@ def message_alphabet_otan():
     message_incorrect = False
 
     while True: 
+        # CORRECTION : on repart de zéro à chaque nouveau message, pour
+        # qu'une erreur dans le message précédent ne soit pas gardée.
+        message_radio = ""
+        message_incorrect = False
+
         message = input("MESSAGE (lettres et espaces uniquement) : ")
 
         # CORRECTION : un message vide (ou fait uniquement d'espaces)

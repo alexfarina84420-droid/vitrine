@@ -526,6 +526,11 @@ body {
     font-size: 0.8em;
 }
 
+.pseudo-rgpd a {
+    color: inherit;
+    text-decoration: underline;
+}
+
 /* Message d'erreur (pseudo refusé...) en rose */
 .pseudo-message.erreur {
     color: #ff8095;

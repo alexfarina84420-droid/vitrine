@@ -36,9 +36,18 @@
 // 1. RÉGLAGES
 // ---------------------------------------------------------------------
 const TAILLE_CLASSEMENT = 20;      // nombre de scores gardés
-const DUREE_TICKET = 3 * 3600;     // un ticket expire après 3 heures
+// Un ticket expire après 1 heure. Une partie dure quelques minutes
+// (16 000 points en 8 minutes environ) : 1 heure laisse une large marge,
+// tout en gardant le fichier des tickets petit et les empreintes de
+// visiteurs moins longtemps.
+const DUREE_TICKET = 3600;
 const MAX_TICKETS_PAR_VISITEUR = 30; // parties max par visiteur...
 const FENETRE_LIMITE = 600;          // ...sur 10 minutes (600 secondes)
+
+// Nombre maximum de tickets en cours, tous visiteurs confondus. Sans
+// cette limite, quelqu'un qui change d'adresse IP à chaque requête
+// pourrait faire grossir le fichier des tickets sans fin.
+const MAX_TICKETS_TOTAL = 2000;
 
 const SCORE_MAX_ABSOLU = 1000000;
 
@@ -148,6 +157,18 @@ function empreinteVisiteur(): string
     }
     $sel = (string) file_get_contents(FICHIER_SEL);
     $ip = $_SERVER['REMOTE_ADDR'] ?? 'inconnue';
+
+    // IPv6 : un fournisseur d'accès donne à chaque abonné tout un bloc
+    // d'adresses (un "/64" : les 64 premiers bits sont fixes, les 64
+    // derniers peuvent changer à volonté). On ne garde donc que ces 64
+    // premiers bits (8 octets), sinon un seul visiteur pourrait se faire
+    // passer pour des milliards de visiteurs différents.
+    // inet_pton() convertit l'adresse texte en octets : 16 octets pour
+    // une IPv6, 4 pour une IPv4 (gardée entière).
+    $octets = @inet_pton($ip);
+    if ($octets !== false && strlen($octets) === 16) {
+        $ip = bin2hex(substr($octets, 0, 8)) . '::/64';
+    }
     // On ne garde que 16 caractères : suffisant pour compter les parties
     return substr(hash('sha256', $sel . $ip), 0, 16);
 }
@@ -305,7 +326,7 @@ if ($verrou === false || !flock($verrou, LOCK_EX)) {
 $maintenant = time();
 
 // Nettoyage : on supprime les tickets trop vieux (et donc les empreintes
-// de visiteurs qui vont avec : rien n'est gardé plus de 3 heures).
+// de visiteurs qui vont avec : rien n'est gardé plus d'une heure).
 $tickets = array_filter(lireJson(FICHIER_TICKETS), function ($ticket) use ($maintenant) {
     return $maintenant - $ticket['debut'] < DUREE_TICKET;
 });
@@ -319,6 +340,10 @@ if ($action === 'debut') {
     if (count($recents) >= MAX_TICKETS_PAR_VISITEUR) {
         repondre(['erreur' => 'Trop de parties, réessaie dans quelques minutes.'], 429);
     }
+    // Limite globale (voir MAX_TICKETS_TOTAL)
+    if (count($tickets) >= MAX_TICKETS_TOTAL) {
+        repondre(['erreur' => 'Trop de parties en cours, réessaie plus tard.'], 503);
+    }
 
     // Ticket = 32 caractères aléatoires, impossibles à deviner
     $code = bin2hex(random_bytes(16));
@@ -328,9 +353,17 @@ if ($action === 'debut') {
 }
 
 if ($action === 'score') {
-    $code = (string) ($requete['ticket'] ?? '');
-    $pseudo = trim((string) ($requete['pseudo'] ?? ''));
+    $code = $requete['ticket'] ?? '';
+    $pseudo = $requete['pseudo'] ?? '';
     $score = $requete['score'] ?? null;
+
+    // Le ticket et le pseudo doivent être du texte. Sans ce contrôle,
+    // un tableau envoyé à la place du pseudo (["abc"]) devenait le texte
+    // "Array" avec (string), et pouvait être enregistré comme pseudo.
+    if (!is_string($code) || !is_string($pseudo)) {
+        repondre(['erreur' => 'Requête invalide.'], 400);
+    }
+    $pseudo = trim($pseudo);
 
     // Le ticket doit exister (pas inventé, pas expiré, pas déjà utilisé)
     if (!isset($tickets[$code])) {
@@ -367,7 +400,8 @@ if ($action === 'score') {
     foreach ($scores as $index => $ligne) {
         if (strtolower($ligne['pseudo']) === strtolower($pseudo)) {
             if ($ligne['score'] >= $score) {
-                repondre(['enregistre' => false, 'classement' => classementPublic($scores)]);
+                // "raison" permet au jeu d'expliquer pourquoi au joueur
+                repondre(['enregistre' => false, 'raison' => 'meilleur_score_existant', 'classement' => classementPublic($scores)]);
             }
             unset($scores[$index]);
         }
@@ -390,7 +424,11 @@ if ($action === 'score') {
             $enregistre = true;
         }
     }
-    repondre(['enregistre' => $enregistre, 'classement' => classementPublic($scores)]);
+    $reponse = ['enregistre' => $enregistre, 'classement' => classementPublic($scores)];
+    if (!$enregistre) {
+        $reponse['raison'] = 'hors_classement'; // pas assez pour le top 20
+    }
+    repondre($reponse);
 }
 
 repondre(['erreur' => 'Action inconnue.'], 400);

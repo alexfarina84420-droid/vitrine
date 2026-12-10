@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Mentions légales et politique de confidentialité du site d'Alexandre Farina.">
+    <meta name="theme-color" content="#0d1117">
+    <title>Mentions légales et confidentialité | Alexandre Farina</title>
+    <!-- "?v=3" : numéro de version, qui force les navigateurs à recharger le
+         fichier au lieu de garder l'ancienne version en mémoire (cache).
+         Plus besoin de l'augmenter à la main : au déploiement, le script
+         .github/scripts/deployer-ovh.sh le remplace par l'identifiant du commit. -->
+    <link rel="stylesheet" href="style.css?v=3">
+    <!-- Mode clair / sombre : chargé tôt pour éviter un flash de couleur -->
+    <script src="theme.js?v=2"></script>
+</head>
+<body>
+
+    <!-- =============================================================
+         EN-TÊTE : identique sur toutes les pages. Les liens du menu
+         ramènent vers les sections de la page d'accueil.
+         ============================================================= -->
+    <header class="entete">
+        <div class="conteneur">
+            <a class="logo" href="index.html">~/alexandre<span>.farina</span></a>
+            <div class="entete-droite">
+                <nav aria-label="Menu principal">
+                    <ul class="menu">
+                        <li><a href="index.html#apropos">à-propos</a></li>
+                        <li><a href="index.html#parcours">parcours</a></li>
+                        <li><a href="index.html#projets">projets</a></li>
+                        <li><a href="index.html#formations">formations</a></li>
+                        <li><a href="index.html#contact">contact</a></li>
+                    </ul>
+                </nav>
+                <!-- Bouton de changement de thème (géré par theme.js).
+                     Les deux icônes sont dessinées en SVG ; le CSS n'en affiche
+                     qu'une selon le thème actif. -->
+                <button class="bouton-theme" type="button" aria-label="Changer de thème">
+                    <svg class="icone-soleil" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                    <svg class="icone-lune" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- =========================================================
+             MENTIONS LÉGALES ET CONFIDENTIALITÉ
+             Page obligatoire pour un site public (loi LCEN pour les
+             mentions légales, RGPD pour les données personnelles).
+             À mettre à jour si le site collecte de nouvelles données
+             (formulaire, statistiques de visite...).
+             ========================================================= -->
+        <section class="projet-entete">
+            <div class="conteneur">
+                <a class="lien-retour" href="index.html">← cd ~</a>
+                <p class="section-label">// informations légales</p>
+                <h1>Mentions légales et confidentialité</h1>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="conteneur">
+            <div class="texte-legal">
+
+                <h2>Éditeur du site</h2>
+                <p>Ce site est un portfolio personnel, édité par <strong>Alexandre Farina</strong>, particulier.<br>
+                Contact : <a href="mailto:alexfarina84420@proton.me">alexfarina84420@proton.me</a></p>
+
+                <h2>Hébergeur</h2>
+                <p><strong>OVH SAS</strong>, 2 rue Kellermann, 59100 Roubaix, France.<br>
+                Site : <a href="https://www.ovhcloud.com/fr/" target="_blank" rel="noopener">ovhcloud.com</a></p>
+
+                <h2>Données personnelles</h2>
+                <p>Ce site ne dépose <strong>aucun cookie</strong> et n'utilise <strong>aucun outil de statistiques ni de publicité</strong>. Aucun compte n'est nécessaire pour le consulter.</p>
+
+                <h3>Classement du jeu Galaxy</h3>
+                <p>Si vous choisissez d'inscrire votre score, sont enregistrés et <strong>affichés publiquement</strong> : le pseudo que vous saisissez, votre score et la date. Seuls les 20 meilleurs scores sont conservés : un score qui sort du classement est supprimé. N'utilisez pas votre vrai nom comme pseudo si vous ne souhaitez pas qu'il apparaisse.</p>
+                <p>Pour limiter la triche, le serveur garde pendant <strong>une heure au plus</strong> une empreinte non réversible de votre connexion (un « hachage » calculé à partir de l'adresse IP, qui n'est jamais enregistrée en clair). Elle sert uniquement à limiter le nombre de parties par visiteur.</p>
+
+                <h3>Données gardées dans votre navigateur</h3>
+                <p>Le site mémorise dans votre navigateur (stockage local, jamais envoyé au serveur) : le thème clair ou sombre choisi, et pour le jeu Galaxy, votre meilleur score, votre dernier pseudo et le réglage du son. Vous pouvez les effacer à tout moment en supprimant les données du site dans votre navigateur.</p>
+
+                <h3>Boîte à outils Python</h3>
+                <p>Les programmes de la boîte à outils s'exécutent <strong>entièrement dans votre navigateur</strong>. Ce que vous y tapez (messages, mots de passe générés...) n'est ni envoyé ni enregistré sur le serveur.</p>
+
+                <h3>Journaux techniques de l'hébergeur</h3>
+                <p>Comme tout hébergeur, OVH enregistre des journaux techniques (adresse IP, page demandée, date) pour assurer le fonctionnement et la sécurité du service, et les conserve selon ses obligations légales.</p>
+
+                <h3>Vos droits</h3>
+                <p>Conformément au RGPD, vous pouvez demander l'accès, la rectification ou la suppression de vos données, par exemple le retrait de votre pseudo du classement, en écrivant à <a href="mailto:alexfarina84420@proton.me">alexfarina84420@proton.me</a>. Vous pouvez aussi adresser une réclamation à la <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">CNIL</a>.</p>
+
+                <h2>Propriété intellectuelle</h2>
+                <p>Les textes, images et programmes de ce site sont la propriété d'Alexandre Farina, sauf mention contraire (police Michroma sous licence SIL Open Font License, Pyodide sous licence MPL 2.0).</p>
+
+                <p class="texte-legal-maj">Dernière mise à jour : 10 décembre 2026.</p>
+            </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="pied">
+        <div class="conteneur">
+            <p>© Alexandre Farina</p>
+            <p>Fait main en HTML &amp; CSS</p>
+            <p><a href="mentions-legales.html">Mentions légales et confidentialité</a></p>
+        </div>
+    </footer>
+
+</body>
+</html>
