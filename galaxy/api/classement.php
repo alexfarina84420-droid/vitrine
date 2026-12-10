@@ -25,7 +25,8 @@
  * peut envoyer une fausse requête. On ne peut pas l'empêcher à 100 %,
  * mais on rend la triche difficile :
  *   - chaque partie a un ticket à usage unique, créé par le serveur ;
- *   - le score doit être possible dans le temps écoulé depuis le ticket ;
+ *   - le score doit être au moins égal au temps minimum qu'un vrai joueur
+ *     met pour l'atteindre (calcul palier par palier, voir plus bas) ;
  *   - nombre de parties limité par visiteur ;
  *   - pseudo contrôlé (caractères autorisés, longueur, mots interdits).
  * =====================================================================
@@ -39,10 +40,6 @@ const DUREE_TICKET = 3 * 3600;     // un ticket expire après 3 heures
 const MAX_TICKETS_PAR_VISITEUR = 30; // parties max par visiteur...
 const FENETRE_LIMITE = 600;          // ...sur 10 minutes (600 secondes)
 
-// Score maximum possible par seconde de jeu. Au niveau le plus rapide
-// (vitesse 2.30), le vaisseau passe environ 5,5 lignes par seconde,
-// soit 55 points par seconde. On prend 60 pour garder une marge.
-const POINTS_MAX_PAR_SECONDE = 60;
 const SCORE_MAX_ABSOLU = 1000000;
 
 // Mots interdits dans les pseudos, vérifiés en minuscules.
@@ -67,7 +64,36 @@ const FICHIER_VERROU = DOSSIER_DONNEES . '/verrou.lock';
 
 
 // ---------------------------------------------------------------------
-// 2. FONCTIONS UTILITAIRES
+// 2. PALIERS DU JEU (copie de NIVEAUX dans galaxy.js)
+// Pour chaque niveau : le score où il commence, le score où il finit
+// (null = pas de fin, c'est le dernier niveau) et sa vitesse.
+// Si tu modifies les niveaux dans galaxy.js, modifie aussi cette liste.
+// ---------------------------------------------------------------------
+const PALIERS = [
+    ['debut' => 0,     'fin' => 400,  'vitesse' => 1.10],
+    ['debut' => 400,   'fin' => 700,  'vitesse' => 1.15],
+    ['debut' => 700,   'fin' => 1200, 'vitesse' => 1.20],
+    ['debut' => 1200,  'fin' => 1800, 'vitesse' => 1.23],
+    ['debut' => 1800,  'fin' => 2500, 'vitesse' => 1.27],
+    ['debut' => 2500,  'fin' => 3400, 'vitesse' => 1.33],
+    ['debut' => 3400,  'fin' => 4400, 'vitesse' => 1.38],
+    ['debut' => 4400,  'fin' => 5500, 'vitesse' => 1.46],
+    ['debut' => 5500,  'fin' => 6800, 'vitesse' => 1.55],
+    ['debut' => 6800,  'fin' => 8200, 'vitesse' => 1.65],
+    ['debut' => 8200,  'fin' => 9800, 'vitesse' => 1.76],
+    ['debut' => 9800,  'fin' => 11500,'vitesse' => 1.88],
+    ['debut' => 11500, 'fin' => 13500,'vitesse' => 2.01],
+    ['debut' => 13500, 'fin' => 16000,'vitesse' => 2.15],
+    ['debut' => 16000, 'fin' => null, 'vitesse' => 2.30],
+];
+
+// Dans galaxy.js, la vitesse en lignes par seconde vaut 2,4 × speedY
+// (ce facteur vient de la hauteur de l'écran et des 60 images par seconde).
+const LIGNES_PAR_SECONDE_PAR_VITESSE = 2.4;
+
+
+// ---------------------------------------------------------------------
+// 3. FONCTIONS UTILITAIRES
 // ---------------------------------------------------------------------
 
 /**
@@ -165,9 +191,53 @@ function classementPublic(array $scores): array
     }, $scores);
 }
 
+/**
+ * Calcule le temps minimum (en secondes) qu'un vrai joueur met pour
+ * atteindre un score donné.
+ *
+ * Principe :
+ *   - chaque ligne traversée rapporte 10 points ;
+ *   - dans un palier, les lignes défilent à une vitesse fixe ;
+ *   - donc le temps passé dans un palier = nombre de lignes / lignes par seconde.
+ * On fait ce calcul palier par palier, puis on additionne les temps.
+ *
+ * @param int $score  le score à vérifier
+ * @return float      le temps minimum, en secondes
+ */
+function tempsMinimumPourScore(int $score): float
+{
+    $temps = 0.0; // on commence à zéro seconde
+
+    // foreach parcourt les paliers un par un, du niveau 1 au niveau 15
+    foreach (PALIERS as $palier) {
+        // Fin du palier. Le dernier palier n'a pas de fin : on prend
+        // la plus grande valeur possible (PHP_INT_MAX).
+        $fin = $palier['fin'] ?? PHP_INT_MAX;
+
+        // Nombre de points faits dans CE palier.
+        // Exemple : score 500 dans le palier 400-700 → 500 - 400 = 100 points.
+        // min() prend la plus petite des deux valeurs : on ne compte pas
+        // les points des paliers qui suivent le score atteint.
+        $pointsDansPalier = min($score, $fin) - $palier['debut'];
+
+        // Le score n'a pas atteint ce palier : il n'y a rien à ajouter
+        if ($pointsDansPalier <= 0) {
+            continue; // on passe au palier suivant
+        }
+
+        $lignes = $pointsDansPalier / 10;   // 10 points par ligne
+        $lignesParSeconde = LIGNES_PAR_SECONDE_PAR_VITESSE * $palier['vitesse'];
+
+        // temps = distance / vitesse
+        $temps += $lignes / $lignesParSeconde;
+    }
+
+    return $temps;
+}
+
 
 // ---------------------------------------------------------------------
-// 3. RÉCEPTION DE LA REQUÊTE
+// 4. RÉCEPTION DE LA REQUÊTE
 // ---------------------------------------------------------------------
 header('Content-Type: application/json; charset=utf-8');
 // Dates du classement à l'heure française
@@ -221,7 +291,7 @@ $action = $requete['action'] ?? '';
 
 
 // ---------------------------------------------------------------------
-// 4. TRAITEMENT (sous verrou)
+// 5. TRAITEMENT (sous verrou)
 // Deux joueurs peuvent envoyer leur score au même moment. Sans verrou,
 // les deux liraient le même fichier, et le second écraserait le score
 // du premier. flock() fait attendre le second jusqu'à ce que le premier
@@ -280,10 +350,14 @@ if ($action === 'score') {
     ecrireJson(FICHIER_TICKETS, $tickets);
 
     // Le score doit être un entier positif, multiple de 10 (le jeu
-    // donne 10 points par ligne), et possible dans le temps écoulé.
+    // donne 10 points par ligne), et ne pas être plus rapide qu'un
+    // vrai joueur : la durée réelle doit au moins égaler le temps
+    // minimum calculé palier par palier (+2 secondes de marge).
+    // is_int() est testé en premier : la fonction n'est appelée que
+    // si le score est bien un entier (le || arrête les tests dès qu'un échoue).
     $duree = $maintenant - $debut;
     if (!is_int($score) || $score <= 0 || $score % 10 !== 0 || $score > SCORE_MAX_ABSOLU
-        || $score > ($duree + 2) * POINTS_MAX_PAR_SECONDE) {
+        || $duree + 2 < tempsMinimumPourScore($score)) {
         repondre(['erreur' => 'Score refusé.'], 400);
     }
 
