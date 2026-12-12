@@ -840,6 +840,24 @@ function onMenuBoutonPresse() {
    --------------------------------------------------------------------- */
 
 /**
+ * Lit le thème mémorisé dans le navigateur lors d'une visite précédente.
+ * @returns {string|null} "galaxy" ou "blackhole", ou null si aucun thème
+ *   valide n'est mémorisé (première visite, valeur inconnue, ou
+ *   localStorage bloqué par le navigateur).
+ */
+function lireThemeEnregistre() {
+    let nom = null;
+    try {
+        nom = localStorage.getItem(CLE_THEME);
+    } catch (erreur) {
+        // localStorage bloqué : pas de thème mémorisé
+    }
+    // On vérifie que la valeur correspond bien à un thème existant
+    // (quelqu'un pourrait l'avoir modifiée à la main).
+    return THEMES[nom] ? nom : null;
+}
+
+/**
  * Affiche les deux boutons de choix du thème dans le menu.
  * Le dernier thème choisi (gardé dans le navigateur) reçoit le focus :
  * la touche Entrée suffit pour le reprendre.
@@ -851,13 +869,7 @@ function afficherChoixTheme() {
     menu.hidden = false;
     boutonPause.hidden = true;
 
-    let themeEnregistre = null;
-    try {
-        themeEnregistre = localStorage.getItem(CLE_THEME);
-    } catch (erreur) {
-        // localStorage bloqué : pas de thème mémorisé
-    }
-    const nomFocus = THEMES[themeEnregistre] ? themeEnregistre : "galaxy";
+    const nomFocus = lireThemeEnregistre() || "galaxy";
     boutonsTheme.forEach(function (bouton) {
         if (bouton.dataset.theme === nomFocus) {
             bouton.focus();
@@ -1312,8 +1324,16 @@ function demarrer() {
     resetGame();
     brancherClavier();
     brancherBoutons();
-    // Le jeu commence par le choix du thème (voir partie 12 bis)
-    afficherChoixTheme();
+    // Si un thème a déjà été choisi lors d'une visite précédente, on le
+    // reprend directement (menu START). Sinon, on affiche le choix du
+    // thème (voir partie 12 bis).
+    const themeEnregistre = lireThemeEnregistre();
+    if (themeEnregistre) {
+        appliquerTheme(themeEnregistre);
+        afficherMenu(THEMES[themeEnregistre].titre, "START");
+    } else {
+        afficherChoixTheme();
+    }
     chargerClassement();
     requestAnimationFrame(update);
 }
