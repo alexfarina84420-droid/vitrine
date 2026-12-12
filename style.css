@@ -13,7 +13,7 @@
      3. Briques réutilisables (conteneur, boutons, étiquettes, titres)
      4. En-tête et navigation
      5. Accueil : bandeau de présentation (hero)
-     6. Accueil : sections (à propos, parcours, projets, en cours)
+     6. Accueil : sections (à propos, parcours, projets, en cours, formations)
      7. Pages projets
      8. Pied de page / contact
      9. Adaptation mobile (responsive)
@@ -741,6 +741,76 @@ html[data-theme="clair"] .icone-lune {
     font-family: var(--police-code);
     font-size: 0.9rem;
     color: var(--accent);
+}
+
+/* ---- Projets en cours / à venir ----
+   Ces cartes réutilisent .carte-projet, avec deux différences :
+   ce ne sont pas des liens (pas d'effet de survol) et l'image est
+   une illustration SVG dessinée dans le HTML. */
+.carte-a-venir {
+    border-style: dashed; /* bordure en pointillés = "pas encore terminé" */
+}
+
+/* On annule l'effet "la carte se soulève" puisqu'on ne peut pas cliquer */
+.carte-a-venir:hover {
+    transform: none;
+    border-color: var(--bordure);
+    box-shadow: none;
+}
+
+/* Même format 16/10 que les images des autres cartes */
+.carte-illustration {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-bottom: 1px dashed var(--bordure);
+}
+
+/* Couleurs de l'illustration : uniquement des variables du thème,
+   donc elle change toute seule en mode clair / sombre.
+   En SVG, "fill" = couleur de remplissage, "stroke" = couleur du contour. */
+.illu-fond {
+    fill: var(--surface);
+}
+
+.illu-fenetre {
+    fill: var(--fond);
+    stroke: var(--bordure);
+    stroke-width: 1.5;
+}
+
+/* La fenêtre active (le terminal) a un contour vert */
+.illu-fenetre.illu-active {
+    stroke: var(--accent);
+}
+
+.illu-trait {
+    fill: var(--bordure);
+}
+
+.illu-accent {
+    fill: var(--accent);
+}
+
+.illu-texte {
+    font-family: var(--police-code);
+    font-size: 11px;
+    fill: var(--texte-doux);
+}
+
+.illu-texte-accent {
+    fill: var(--accent);
+}
+
+/* Le curseur du terminal clignote avec l'animation "clignoter"
+   déjà utilisée par le curseur du bandeau d'accueil */
+.illu-curseur {
+    animation: clignoter 1s steps(1) infinite;
+}
+
+/* Ligne qui contient la pastille d'état ("à venir", "en cours"...) */
+.carte-statut .badge {
+    margin-left: 0;
 }
 
 /* ---- Formations & diplômes ---- */

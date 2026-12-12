@@ -31,6 +31,7 @@
                         <li><a href="#apropos">à-propos</a></li>
                         <li><a href="#parcours">parcours</a></li>
                         <li><a href="#projets">projets</a></li>
+                        <li><a href="#en-cours">en-cours</a></li>
                         <li><a href="#formations">formations</a></li>
                         <li><a href="#contact">contact</a></li>
                     </ul>
@@ -192,15 +193,87 @@
         </section>
 
         <!-- =========================================================
-             04. FORMATIONS & DIPLÔMES
+             04. PROJETS EN COURS / À VENIR
+             Même carte que la section Projets, mais ce n'est pas un lien
+             (<article> au lieu de <a>) puisqu'il n'y a pas encore de page
+             à ouvrir. Pour ajouter un projet, copier un bloc
+             <article class="carte-projet carte-a-venir">.
+             ========================================================= -->
+        <section class="section" id="en-cours">
+            <div class="conteneur">
+                <p class="section-label">// 04. en cours</p>
+                <h2 class="section-titre">Projets en cours &amp; à venir</h2>
+                <div class="grille-projets">
+
+                    <article class="carte-projet carte-a-venir">
+                        <!-- Illustration dessinée directement en SVG (pas d'image à
+                             charger) : un bureau Linux avec des fenêtres "en tuiles".
+                             Les couleurs viennent des classes "illu-..." définies dans
+                             style.css : elles suivent donc le mode clair / sombre.
+                             aria-hidden : purement décoratif, ignoré par les lecteurs d'écran. -->
+                        <svg class="carte-illustration" viewBox="0 0 320 200" aria-hidden="true">
+                            <!-- Fond de l'écran -->
+                            <rect class="illu-fond" x="0" y="0" width="320" height="200"/>
+                            <!-- Barre du haut : bureaux virtuels (le 1er est actif) + horloge -->
+                            <rect class="illu-fenetre" x="16" y="14" width="288" height="16" rx="3"/>
+                            <rect class="illu-accent" x="22" y="19" width="10" height="6" rx="1"/>
+                            <rect class="illu-trait" x="36" y="19" width="10" height="6" rx="1"/>
+                            <rect class="illu-trait" x="50" y="19" width="10" height="6" rx="1"/>
+                            <rect class="illu-trait" x="270" y="19" width="28" height="6" rx="1"/>
+                            <!-- Fenêtre de gauche : terminal -->
+                            <rect class="illu-fenetre illu-active" x="16" y="38" width="150" height="148" rx="4"/>
+                            <text class="illu-texte illu-texte-accent" x="26" y="60">$ pacman -Syu</text>
+                            <rect class="illu-trait" x="26" y="70" width="110" height="5" rx="2"/>
+                            <rect class="illu-trait" x="26" y="82" width="90" height="5" rx="2"/>
+                            <rect class="illu-trait" x="26" y="94" width="120" height="5" rx="2"/>
+                            <text class="illu-texte illu-texte-accent" x="26" y="120">$ nvim config</text>
+                            <!-- Curseur du terminal (clignote grâce au CSS) -->
+                            <rect class="illu-accent illu-curseur" x="26" y="128" width="7" height="11"/>
+                            <!-- Fenêtre en haut à droite : fichier de configuration -->
+                            <rect class="illu-fenetre" x="174" y="38" width="130" height="86" rx="4"/>
+                            <rect class="illu-accent" x="184" y="50" width="30" height="5" rx="2"/>
+                            <rect class="illu-trait" x="220" y="50" width="60" height="5" rx="2"/>
+                            <rect class="illu-trait" x="192" y="63" width="80" height="5" rx="2"/>
+                            <rect class="illu-trait" x="192" y="76" width="60" height="5" rx="2"/>
+                            <rect class="illu-accent" x="184" y="89" width="24" height="5" rx="2"/>
+                            <rect class="illu-trait" x="214" y="89" width="70" height="5" rx="2"/>
+                            <rect class="illu-trait" x="192" y="102" width="50" height="5" rx="2"/>
+                            <!-- Fenêtre en bas à droite : moniteur (petites barres) -->
+                            <rect class="illu-fenetre" x="174" y="132" width="130" height="54" rx="4"/>
+                            <rect class="illu-accent" x="186" y="164" width="12" height="12"/>
+                            <rect class="illu-accent" x="204" y="152" width="12" height="24"/>
+                            <rect class="illu-accent" x="222" y="158" width="12" height="18"/>
+                            <rect class="illu-accent" x="240" y="146" width="12" height="30"/>
+                            <rect class="illu-accent" x="258" y="160" width="12" height="16"/>
+                            <rect class="illu-accent" x="276" y="150" width="12" height="26"/>
+                        </svg>
+                        <div class="carte-projet-contenu">
+                            <!-- Pastille d'état : réutilise la classe .badge des formations -->
+                            <p class="carte-statut"><span class="badge">à venir</span></p>
+                            <h3>Arch Linux : coder un environnement en autonomie</h3>
+                            <p>Installer Arch Linux à la main, puis construire et configurer mon propre environnement de travail, pièce par pièce.</p>
+                            <ul class="etiquettes">
+                                <li>Linux</li>
+                                <li>Arch</li>
+                                <li>Ligne de commande</li>
+                            </ul>
+                        </div>
+                    </article>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             05. FORMATIONS & DIPLÔMES
              - En haut, dans le terminal : l'informatique (mis en avant).
                Pour ajouter une certification, copier une paire
                <p class="commande"> + <p class="resultat">.
              - En dessous : les autres diplômes, volontairement plus discrets.
              ========================================================= -->
-        <section class="section" id="formations">
+        <section class="section section-alternee" id="formations">
             <div class="conteneur">
-                <p class="section-label">// 04. formations</p>
+                <p class="section-label">// 05. formations</p>
                 <h2 class="section-titre">Formations &amp; diplômes</h2>
                 <div class="terminal en-cours">
                     <div class="terminal-barre">
@@ -261,11 +334,11 @@
         </section>
 
         <!-- =========================================================
-             05. CONTACT
+             06. CONTACT
              ========================================================= -->
-        <section class="section section-alternee contact" id="contact">
+        <section class="section contact" id="contact">
             <div class="conteneur">
-                <p class="section-label">// 05. contact</p>
+                <p class="section-label">// 06. contact</p>
                 <h2 class="section-titre">Me contacter</h2>
                 <p class="contact-texte">Une question, une opportunité ou simplement envie d'échanger sur un projet ? Écrivez-moi.</p>
                 <div class="hero-boutons">
