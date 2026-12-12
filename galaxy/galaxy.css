@@ -14,6 +14,7 @@
      7. Menu (START / PAUSE / GAME OVER)
      8. Message "tourne ton téléphone"
      9. Classement et saisie du pseudo
+    10. Thèmes (Galaxy / Black Hole) et écran de choix
    ===================================================================== */
 
 
@@ -557,5 +558,127 @@ body {
         letter-spacing: 0.3em;
         margin-right: -0.3em;
         white-space: nowrap;
+    }
+}
+
+
+/* ---------------------------------------------------------------------
+   10. THÈMES ET ÉCRAN DE CHOIX
+   galaxy.js pose data-theme="galaxy" ou data-theme="blackhole" sur
+   <body>. Le thème Galaxy utilise les réglages par défaut ci-dessus ;
+   le thème Black Hole change seulement la police et le fond.
+   Orbitron est une police libre (licence SIL OFL, polices/OFL-Orbitron.txt),
+   celle de la version Kivy de Black Hole.
+   --------------------------------------------------------------------- */
+@font-face {
+    font-family: "Orbitron";
+    src: url("polices/Orbitron-Bold.ttf") format("truetype");
+    font-display: swap;
+}
+
+body[data-theme="blackhole"] {
+    --galaxy-police: "Orbitron", "Michroma", "Arial Narrow", sans-serif;
+}
+
+body[data-theme="blackhole"] .jeu {
+    background-image: url("images/blackhole/fond.jpg");
+}
+
+/* Pendant le choix du thème, on n'affiche que les deux boutons de thème
+   et le classement. Le reste du temps, c'est l'inverse. */
+.choix-theme,
+.menu.en-choix .menu-titre,
+.menu.en-choix .menu-bouton,
+.menu.en-choix .menu-aide,
+.menu.en-choix .menu-lien,
+.menu.en-pause .menu-lien {
+    display: none;
+}
+
+.menu.en-choix .choix-theme {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(10px, 3vh, 24px);
+}
+
+.choix-theme-titre {
+    margin: 0;
+    font-size: clamp(14px, 2.2vw, 26px);
+    letter-spacing: 0.2em;
+}
+
+.choix-theme-boutons {
+    display: flex;
+    gap: clamp(10px, 2.5vw, 28px);
+}
+
+/* Chaque bouton montre un aperçu du fond de son thème */
+.theme-bouton {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    width: clamp(130px, 22vw, 260px);
+    aspect-ratio: 16 / 10;
+    padding: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+    background: #05040f center / cover no-repeat;
+    box-shadow: inset 0 -60px 50px -10px rgba(0, 0, 0, 0.85);
+    transition: border-color 0.15s, transform 0.15s;
+}
+
+.theme-bouton:hover,
+.theme-bouton:focus-visible {
+    border-color: var(--galaxy-violet-clair);
+    transform: scale(1.04);
+    outline: none;
+}
+
+.theme-galaxy {
+    background-image: url("images/fond.jpg");
+    font-family: "Michroma", sans-serif;
+}
+
+.theme-blackhole {
+    background-image: url("images/blackhole/fond.jpg");
+    font-family: "Orbitron", sans-serif;
+}
+
+.theme-nom {
+    font-size: clamp(12px, 1.8vw, 22px);
+    letter-spacing: 0.15em;
+}
+
+.theme-detail {
+    color: #c9cfd6;
+    font-family: system-ui, sans-serif;
+    font-size: clamp(9px, 1.1vw, 13px);
+}
+
+/* Petit lien "Changer de thème" sous le bouton START */
+.menu-lien {
+    padding: 4px 8px;
+    border: none;
+    background: none;
+    color: #9da7b3;
+    font-family: system-ui, sans-serif;
+    font-size: clamp(9px, 1.1vw, 13px);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.menu-lien:hover,
+.menu-lien:focus-visible {
+    color: #fff;
+}
+
+@media (max-height: 480px) {
+    .theme-bouton {
+        width: clamp(110px, 20vw, 200px);
     }
 }

@@ -9,6 +9,7 @@ Site personnel (HTML, CSS, un peu de JavaScript) hébergé chez OVH.
 | `index.html`, `style.css`, `theme.js` | page d'accueil, style commun, mode clair / sombre |
 | `portfolio-*.html` | pages de présentation des projets |
 | `galaxy/` | jeu Galaxy en JavaScript (canvas) |
+| `galaxy/sons/blackhole/`, `galaxy/images/blackhole/` | sons et fond du thème Black Hole (choisi avant la partie, à côté du thème Galaxy du formateur) |
 | `galaxy/api/classement.php` | classement public du jeu (PHP, données dans `galaxy/api/donnees/`, non versionnées) |
 | `outils/` | Boîte à outils : programmes Python exécutés dans le navigateur |
 | `pyodide/` | Python compilé en WebAssembly (Pyodide), utilisé par `outils/` |
