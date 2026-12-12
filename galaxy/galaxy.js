@@ -78,6 +78,19 @@ const COULEUR_VAISSEAU_NIVEAU = "rgb(94, 204, 255)"; // (0.37, 0.80, 1) dans Kiv
 const CLE_RECORD = "galaxy-meilleur-score";
 const CLE_SON = "galaxy-son-coupe";
 const CLE_PSEUDO = "galaxy-pseudo";
+const CLE_THEME = "galaxy-theme";
+
+// Les deux thèmes du jeu (comme la liste THEME de theme.py dans Kivy).
+// Seule l'ambiance change : fond, police, sons et titre. Le terrain, la
+// vitesse et les niveaux sont identiques, donc un seul classement.
+//   - dossierSons : dossier où chercher les sons (mêmes noms de fichiers)
+//   - titre : titre affiché dans le menu
+// Le fond et la police sont gérés par le CSS, grâce à l'attribut
+// data-theme posé sur <body> (voir galaxy.css, partie 10).
+const THEMES = {
+    galaxy: { dossierSons: "sons/", titre: "GALAXY" },
+    blackhole: { dossierSons: "sons/blackhole/", titre: "BLACK HOLE" },
+};
 
 // Adresse du script PHP du classement (voir api/classement.php)
 const API_CLASSEMENT = "api/classement.php";
@@ -155,6 +168,7 @@ const etat = {
 
     couleurVaisseau: COULEUR_VAISSEAU,
     sonCoupe: false,
+    theme: null,            // "galaxy" ou "blackhole", null avant le choix
 
     // Touches ou flèches actuellement appuyées : "gauche", "droite"
     directionsAppuyees: new Set(),
@@ -183,6 +197,9 @@ const hudProgression = document.getElementById("hud-progression");
 const menu = document.getElementById("menu");
 const menuTitre = document.getElementById("menu-titre");
 const menuBouton = document.getElementById("menu-bouton");
+const choixTheme = document.getElementById("choix-theme");
+const boutonsTheme = document.querySelectorAll(".theme-bouton");
+const boutonChangerTheme = document.getElementById("bouton-changer-theme");
 
 const pseudoFormulaire = document.getElementById("pseudo-formulaire");
 const pseudoChamp = document.getElementById("pseudo-champ");
@@ -199,6 +216,7 @@ const flecheDroite = document.getElementById("fleche-droite");
 
 // Sons, avec le même volume que dans theme.py
 const SONS = {
+    intro: { element: document.getElementById("son-intro"), volume: 0.5 },
     musique: { element: document.getElementById("son-musique"), volume: 1 },
     debut: { element: document.getElementById("son-debut"), volume: 0.5 },
     restart: { element: document.getElementById("son-restart"), volume: 0.5 },
@@ -724,6 +742,7 @@ function resetGame() {
  * Affiche le menu avec un titre et un texte de bouton.
  */
 function afficherMenu(titre, texteBouton) {
+    menu.classList.remove("en-choix");
     menuTitre.textContent = titre;
     menuBouton.textContent = texteBouton;
     // En pause, le CSS cache le classement (classe "en-pause")
@@ -794,6 +813,9 @@ function onMenuBoutonPresse() {
         return;
     }
 
+    // Coupe la voix d'introduction si elle n'est pas finie
+    arreterSon("intro");
+
     if (etat.gameOver) {
         jouerSon("restart");
     } else {
@@ -807,6 +829,76 @@ function onMenuBoutonPresse() {
 
     arreterSon("musique");
     jouerSon("musique");
+}
+
+
+/* ---------------------------------------------------------------------
+   12 bis. CHOIX DU THÈME
+   À l'ouverture de la page, le menu propose les deux thèmes. Une fois le
+   thème choisi, on charge ses sons, on change le fond et la police, puis
+   on affiche le menu START habituel : le jeu démarre ensuite normalement.
+   --------------------------------------------------------------------- */
+
+/**
+ * Affiche les deux boutons de choix du thème dans le menu.
+ * Le dernier thème choisi (gardé dans le navigateur) reçoit le focus :
+ * la touche Entrée suffit pour le reprendre.
+ */
+function afficherChoixTheme() {
+    menu.classList.add("en-choix");
+    menu.classList.remove("en-pause");
+    pseudoFormulaire.hidden = true;
+    menu.hidden = false;
+    boutonPause.hidden = true;
+
+    let themeEnregistre = null;
+    try {
+        themeEnregistre = localStorage.getItem(CLE_THEME);
+    } catch (erreur) {
+        // localStorage bloqué : pas de thème mémorisé
+    }
+    const nomFocus = THEMES[themeEnregistre] ? themeEnregistre : "galaxy";
+    boutonsTheme.forEach(function (bouton) {
+        if (bouton.dataset.theme === nomFocus) {
+            bouton.focus();
+        }
+    });
+}
+
+/**
+ * Applique un thème : sons, fond, police et titre.
+ * @param {string} nom - "galaxy" ou "blackhole" (clé de THEMES)
+ */
+function appliquerTheme(nom) {
+    const theme = THEMES[nom];
+    etat.theme = nom;
+
+    // Fond et police : le CSS s'adapte à l'attribut data-theme
+    document.body.dataset.theme = nom;
+
+    // Sons : même nom de fichier, mais dans le dossier du thème
+    Object.values(SONS).forEach(function (son) {
+        son.element.pause();
+        son.element.src = theme.dossierSons + son.element.dataset.fichier;
+    });
+
+    try {
+        localStorage.setItem(CLE_THEME, nom);
+    } catch (erreur) {
+        // pas grave : le thème ne sera simplement pas mémorisé
+    }
+}
+
+/**
+ * Clic sur un des deux thèmes : on l'applique, on joue la voix
+ * d'introduction (comme au lancement de la version Kivy), puis on
+ * affiche le menu START.
+ */
+function onThemeChoisi(evenement) {
+    const nom = evenement.currentTarget.dataset.theme;
+    appliquerTheme(nom);
+    jouerSon("intro");
+    afficherMenu(THEMES[nom].titre, "START");
 }
 
 
@@ -964,6 +1056,13 @@ function basculerPleinEcran() {
 
 function brancherBoutons() {
     menuBouton.addEventListener("click", onMenuBoutonPresse);
+    boutonsTheme.forEach(function (bouton) {
+        bouton.addEventListener("click", onThemeChoisi);
+    });
+    boutonChangerTheme.addEventListener("click", function () {
+        arreterSon("intro");
+        afficherChoixTheme();
+    });
     boutonPause.addEventListener("click", function () {
         mettreEnPause();
         boutonPause.blur();
@@ -1213,7 +1312,8 @@ function demarrer() {
     resetGame();
     brancherClavier();
     brancherBoutons();
-    afficherMenu("GALAXY", "START");
+    // Le jeu commence par le choix du thème (voir partie 12 bis)
+    afficherChoixTheme();
     chargerClassement();
     requestAnimationFrame(update);
 }

@@ -10,10 +10,10 @@
     <title>Galaxy, jouer en ligne | Alexandre Farina</title>
     <!-- "?v=1" : numéro de version, à augmenter à chaque modification du
          fichier pour forcer les navigateurs à recharger la nouvelle version. -->
-    <link rel="stylesheet" href="galaxy.css?v=3">
+    <link rel="stylesheet" href="galaxy.css?v=4">
     <!-- "defer" : le script est lu après la construction de la page, donc
          il trouve bien tous les éléments HTML ci-dessous. -->
-    <script src="galaxy.js?v=3" defer></script>
+    <script src="galaxy.js?v=4" defer></script>
 </head>
 <body>
 
@@ -74,8 +74,27 @@
         <div class="menu" id="menu">
             <div class="menu-principal">
                 <h1 class="menu-titre" id="menu-titre">GALAXY</h1>
+
+                <!-- Choix du thème : affiché à l'ouverture de la page, et
+                     quand on clique sur "Changer de thème". Chaque bouton
+                     porte le nom du thème dans data-theme (lu par galaxy.js). -->
+                <div class="choix-theme" id="choix-theme">
+                    <p class="choix-theme-titre">Choisis ton thème</p>
+                    <div class="choix-theme-boutons">
+                        <button class="theme-bouton theme-galaxy" type="button" data-theme="galaxy">
+                            <span class="theme-nom">GALAXY</span>
+                            <span class="theme-detail">Thème du formateur</span>
+                        </button>
+                        <button class="theme-bouton theme-blackhole" type="button" data-theme="blackhole">
+                            <span class="theme-nom">BLACK HOLE</span>
+                            <span class="theme-detail">Mon thème personnel</span>
+                        </button>
+                    </div>
+                </div>
+
                 <button class="menu-bouton" id="menu-bouton" type="button">START</button>
                 <p class="menu-aide" id="menu-aide">Reste sur la piste blanche le plus longtemps possible.</p>
+                <button class="menu-lien" id="bouton-changer-theme" type="button">Changer de thème</button>
 
                 <!-- Formulaire du pseudo : affiché en fin de partie seulement
                      si le score entre dans le classement. -->
@@ -109,16 +128,20 @@
         </div>
     </main>
 
-    <!-- Sons du jeu. preload="auto" : le navigateur les télécharge à
-         l'avance pour qu'ils se lancent sans délai. La musique est plus
-         lourde, elle ne sera chargée qu'au premier START. -->
-    <audio id="son-musique" src="sons/music.mp3" preload="none" loop></audio>
-    <audio id="son-debut" src="sons/begin.mp3" preload="auto"></audio>
-    <audio id="son-restart" src="sons/restart.mp3" preload="auto"></audio>
-    <audio id="son-niveau" src="sons/level_up.mp3" preload="auto"></audio>
-    <audio id="son-vitesse" src="sons/increase_speed.mp3" preload="auto"></audio>
-    <audio id="son-impact" src="sons/gameover_impact.mp3" preload="auto"></audio>
-    <audio id="son-voix" src="sons/gameover_voice.mp3" preload="auto"></audio>
+    <!-- Sons du jeu. Les fichiers ne sont pas indiqués ici : galaxy.js
+         remplit "src" selon le thème choisi (dossier sons/ pour Galaxy,
+         sons/blackhole/ pour Black Hole). data-fichier donne le nom du
+         fichier, identique dans les deux dossiers. preload="auto" : une
+         fois le thème choisi, le navigateur télécharge les sons à
+         l'avance. La musique, plus lourde, n'est chargée qu'au START. -->
+    <audio id="son-intro" data-fichier="introduction.mp3" preload="auto"></audio>
+    <audio id="son-musique" data-fichier="music.mp3" preload="none" loop></audio>
+    <audio id="son-debut" data-fichier="begin.mp3" preload="auto"></audio>
+    <audio id="son-restart" data-fichier="restart.mp3" preload="auto"></audio>
+    <audio id="son-niveau" data-fichier="level_up.mp3" preload="auto"></audio>
+    <audio id="son-vitesse" data-fichier="increase_speed.mp3" preload="auto"></audio>
+    <audio id="son-impact" data-fichier="gameover_impact.mp3" preload="auto"></audio>
+    <audio id="son-voix" data-fichier="gameover_voice.mp3" preload="auto"></audio>
 
 </body>
 </html>
