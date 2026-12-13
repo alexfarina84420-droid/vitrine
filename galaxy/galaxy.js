@@ -88,20 +88,25 @@ const COULEUR_TURBO = "#7300ff";  // violet UV, (0.45, 0, 1) dans Kivy
 // Items verts et HYPER VITESSE.
 // Des items verts apparaissent sur la piste. Chaque item ramassé remplit
 // la jauge verte du HUD. Jauge pleine : la piste devient une ligne
-// droite, le vaisseau se recentre et file à très grande vitesse pendant
-// HYPER_DURATION secondes. Pendant ce temps, on ne peut ni tourner ni
-// perdre.
+// droite, le vaisseau se recentre et l'hyper vitesse se joue en 3 phases :
+//   1. préparation (HYPER_PREPARATION s) : légère montée en puissance ;
+//   2. boom (HYPER_DURATION s) : accélération brutale, vitesse maximale ;
+//   3. ralentissement (HYPER_RALENTI s) : retour en douceur à la normale.
+// Pendant les 3 phases, on ne peut ni tourner ni perdre.
 const ITEM_FREQUENCY = 12;        // 1 chance sur 12 qu'une tuile porte un item
 const ITEM_TAILLE = 0.18;         // demi-taille du losange, en part de tuile
 const ITEMS_POUR_HYPER = 20;      // items à ramasser pour remplir la jauge
-const HYPER_DURATION = 5;         // durée de l'hyper vitesse, en secondes
-const HYPER_MULTIPLIER = 3;       // vitesse x 3 pendant l'hyper vitesse
+const HYPER_PREPARATION = 3;      // 1. durée de la préparation, en secondes
+const HYPER_PREPARATION_MULT = 1.5; //  vitesse atteinte à la fin de la préparation
+const HYPER_DURATION = 5;         // 2. durée du boom (vitesse maximale)
+const HYPER_MULTIPLIER = 3;       //    vitesse x 3 pendant le boom
+const HYPER_BOOM_MONTEE = 0.4;    //    temps pour passer de x1.5 à x3 (le "boom")
+const HYPER_RALENTI = 2;          // 3. durée du ralentissement
 const HYPER_LIGNES_SORTIE = 15;   // lignes droites gardées après la fin,
                                   // le temps de reprendre la main
-const HYPER_TRANSITION = 2.5;     // rapidité de la montée / descente de vitesse
-// ATTENTION : ITEMS_POUR_HYPER, HYPER_DURATION, HYPER_MULTIPLIER,
-// HYPER_LIGNES_SORTIE et HYPER_TRANSITION sont recopiés dans
-// api/classement.php (calcul anti-triche) : change-les aux deux endroits.
+// ATTENTION : ITEMS_POUR_HYPER, les durées et les multiplicateurs HYPER
+// et HYPER_LIGNES_SORTIE sont recopiés dans api/classement.php (calcul
+// anti-triche) : change-les aux deux endroits.
 const COULEUR_ITEM = "#39ff14";   // vert fluo
 const NB_ETOILES = 90;            // traits lumineux de l'effet hyper vitesse
 
@@ -194,8 +199,9 @@ const etat = {
     items: [],              // items verts sur la piste : [x, y] (comme une tuile)
     jauge: 0,               // nombre d'items ramassés (0 à ITEMS_POUR_HYPER)
     hyper: false,           // true pendant l'hyper vitesse
-    hyperRestant: 0,        // secondes d'hyper vitesse restantes
-    hyperFacteur: 1,        // multiplicateur actuel : monte de 1 à 3 en douceur
+    hyperPhase: null,       // "preparation", "boom", "ralenti" ou null
+    hyperTemps: 0,          // secondes écoulées depuis le début de la phase
+    hyperFacteur: 1,        // multiplicateur de vitesse actuel (1 à 3)
     colonneHyper: 0,        // colonne de la ligne droite (index de tuile)
     ligneDroiteFinY: -1,    // jusqu'à cette ligne, la piste est générée tout droit
     etoiles: [],            // traits de l'effet visuel : { angle, distance }
@@ -275,6 +281,7 @@ const SONS = {
     voix: { element: document.getElementById("son-voix"), volume: 0.5 },
     boost: { element: document.getElementById("son-boost"), volume: 0.5 },
     item: { element: document.getElementById("son-item"), volume: 0.4 },
+    hyperPrep: { element: document.getElementById("son-hyper-prep"), volume: 0.7 },
     hyper: { element: document.getElementById("son-hyper"), volume: 0.7 },
 };
 
@@ -621,11 +628,12 @@ function ramasserItem() {
    Déroulé :
      1. activerHyper() : la piste devant est remplacée par une ligne
         droite, dans la colonne où se trouve le vaisseau ;
-     2. pendant HYPER_DURATION secondes, update() recentre le vaisseau,
-        ignore les touches, monte la vitesse jusqu'à x HYPER_MULTIPLIER
-        et ne teste plus le game over ;
-     3. terminerHyper() : la vitesse redescend en douceur et la piste
-        reste droite encore HYPER_LIGNES_SORTIE lignes.
+     2. avancerHyper(), appelée à chaque image, enchaîne les 3 phases
+        (préparation, boom, ralentissement) et calcule la vitesse.
+        Pendant ce temps, update() recentre le vaisseau, ignore les
+        touches et ne teste plus le game over ;
+     3. terminerHyper() : retour à la normale ; la piste reste droite
+        encore HYPER_LIGNES_SORTIE lignes.
    --------------------------------------------------------------------- */
 
 /**
@@ -641,7 +649,8 @@ function colonneSousLeVaisseau() {
 
 function activerHyper() {
     etat.hyper = true;
-    etat.hyperRestant = HYPER_DURATION;
+    etat.hyperPhase = "preparation";
+    etat.hyperTemps = 0;
     etat.jauge = 0;
     finirTurbo(); // pas de turbo pendant l'hyper vitesse
     etat.couleurVaisseau = COULEUR_ITEM;
@@ -659,13 +668,79 @@ function activerHyper() {
     etat.items = [];
     generateTilesCoordinates();
 
-    arreterSon("hyper");
-    jouerSon("hyper");
+    arreterSon("hyperPrep");
+    jouerSon("hyperPrep");
+}
+
+/**
+ * "Lissage" d'une progression p (de 0 à 1) : la courbe part doucement,
+ * accélère au milieu et arrive doucement (fonction "smoothstep").
+ * Exemples : 0 -> 0, 0.5 -> 0.5, 1 -> 1, mais 0.1 -> 0.028.
+ */
+function lissage(p) {
+    return p * p * (3 - 2 * p);
+}
+
+/**
+ * Fait avancer l'hyper vitesse (appelée à chaque image par update) :
+ * passe d'une phase à la suivante quand sa durée est écoulée, et
+ * calcule le multiplicateur de vitesse hyperFacteur.
+ * @param {number} dt - temps écoulé depuis l'image précédente (secondes)
+ */
+function avancerHyper(dt) {
+    etat.hyperTemps += dt;
+
+    // 1. Changement de phase quand la durée est écoulée
+    if (etat.hyperPhase === "preparation" && etat.hyperTemps >= HYPER_PREPARATION) {
+        etat.hyperPhase = "boom";
+        etat.hyperTemps = 0;
+        arreterSon("hyperPrep");
+        jouerSon("hyper");
+    } else if (etat.hyperPhase === "boom" && etat.hyperTemps >= HYPER_DURATION) {
+        etat.hyperPhase = "ralenti";
+        etat.hyperTemps = 0;
+    } else if (etat.hyperPhase === "ralenti" && etat.hyperTemps >= HYPER_RALENTI) {
+        terminerHyper();
+        return;
+    }
+
+    // 2. Vitesse selon la phase. Math.min(1, ...) bloque la progression
+    //    à 1 (100 %) pour ne jamais dépasser la valeur visée.
+    if (etat.hyperPhase === "preparation") {
+        // de x1 à x1.5, en douceur
+        const p = lissage(etat.hyperTemps / HYPER_PREPARATION);
+        etat.hyperFacteur = 1 + (HYPER_PREPARATION_MULT - 1) * p;
+    } else if (etat.hyperPhase === "boom") {
+        // de x1.5 à x3 en une fraction de seconde : c'est le "boom"
+        const p = Math.min(1, etat.hyperTemps / HYPER_BOOM_MONTEE);
+        etat.hyperFacteur = HYPER_PREPARATION_MULT + (HYPER_MULTIPLIER - HYPER_PREPARATION_MULT) * p;
+    } else {
+        // ralenti : de x3 à x1, en douceur
+        const p = lissage(etat.hyperTemps / HYPER_RALENTI);
+        etat.hyperFacteur = HYPER_MULTIPLIER - (HYPER_MULTIPLIER - 1) * p;
+    }
+}
+
+/**
+ * Temps d'hyper vitesse restant, en part du total (1 au début, 0 à la
+ * fin). Sert à vider la jauge pendant l'hyper vitesse.
+ */
+function partHyperRestante() {
+    const total = HYPER_PREPARATION + HYPER_DURATION + HYPER_RALENTI;
+    let ecoule = etat.hyperTemps;
+    if (etat.hyperPhase === "boom") {
+        ecoule += HYPER_PREPARATION;
+    } else if (etat.hyperPhase === "ralenti") {
+        ecoule += HYPER_PREPARATION + HYPER_DURATION;
+    }
+    return Math.max(0, 1 - ecoule / total);
 }
 
 function terminerHyper() {
     etat.hyper = false;
-    etat.hyperRestant = 0;
+    etat.hyperPhase = null;
+    etat.hyperTemps = 0;
+    etat.hyperFacteur = 1;
     etat.couleurVaisseau = COULEUR_VAISSEAU;
     // Encore quelques lignes droites après la fin, puis la piste
     // redevient normale (virages, turbos, items).
@@ -682,7 +757,7 @@ function terminerHyper() {
 function majJauge() {
     let remplissage;
     if (etat.hyper) {
-        remplissage = etat.hyperRestant / HYPER_DURATION;
+        remplissage = partHyperRestante();
     } else {
         remplissage = etat.jauge / ITEMS_POUR_HYPER;
     }
@@ -926,8 +1001,8 @@ function dessiner() {
 
 /**
  * Intensité de l'effet hyper vitesse : 0 = vitesse normale,
- * 1 = vitesse maximale. Elle suit hyperFacteur, qui monte et descend
- * en douceur : l'effet apparaît et disparaît donc progressivement.
+ * 1 = vitesse maximale. Elle suit hyperFacteur : légère pendant la
+ * préparation (0,25), pleine pendant le boom, puis elle redescend.
  */
 function intensiteHyper() {
     return (etat.hyperFacteur - 1) / (HYPER_MULTIPLIER - 1);
@@ -986,6 +1061,12 @@ function dessinerEffetHyper() {
     }
     if (intensite <= 0.01) {
         return;
+    }
+
+    // Éclair blanc au tout début du boom (il s'efface en 0,3 seconde)
+    if (etat.hyperPhase === "boom" && etat.hyperTemps < 0.3) {
+        ctx.fillStyle = "rgba(255, 255, 255, " + (0.6 * (1 - etat.hyperTemps / 0.3)) + ")";
+        ctx.fillRect(0, 0, etat.largeur, etat.hauteur);
     }
 
     // Point de fuite, en coordonnées du canvas (y vers le bas)
@@ -1051,16 +1132,9 @@ function update(temps) {
         // Hyper vitesse : compte à rebours (il ne tourne pas pendant la
         // pause, puisqu'on est dans le "if" de la partie en cours)
         if (etat.hyper) {
-            etat.hyperRestant -= dt;
+            avancerHyper(dt);
             majJauge();
-            if (etat.hyperRestant <= 0) {
-                terminerHyper();
-            }
         }
-        // hyperFacteur se rapproche de sa cible un peu à chaque image :
-        // la vitesse monte (ou redescend) en douceur au lieu de sauter.
-        const cible = etat.hyper ? HYPER_MULTIPLIER : 1;
-        etat.hyperFacteur += (cible - etat.hyperFacteur) * Math.min(1, dt * HYPER_TRANSITION);
         animerEtoiles(dt);
 
         // Avancer (défilement vertical) : vitesse du niveau x turbo x hyper
@@ -1124,10 +1198,12 @@ function resetGame() {
     etat.items = [];
     etat.jauge = 0;
     etat.hyper = false;
-    etat.hyperRestant = 0;
+    etat.hyperPhase = null;
+    etat.hyperTemps = 0;
     etat.hyperFacteur = 1;
     etat.ligneDroiteFinY = -1;
     etat.etoiles = [];
+    arreterSon("hyperPrep");
     arreterSon("hyper");
     majJauge();
     etat.tilesCoordinates = [];
@@ -1195,6 +1271,7 @@ function mettreEnPause() {
     }
     etat.pause = true;
     SONS.musique.element.pause(); // pause() sans revenir au début
+    SONS.hyperPrep.element.pause();
     SONS.hyper.element.pause();
     afficherMenu("", "PAUSE");
 }
@@ -1204,8 +1281,10 @@ function reprendre() {
     cacherMenu();
     if (!etat.sonCoupe) {
         SONS.musique.element.play().catch(function () {});
-        // Le son d'hyper vitesse reprend là où il s'était arrêté
-        if (etat.hyper) {
+        // Le son de la phase en cours reprend là où il s'était arrêté
+        if (etat.hyperPhase === "preparation") {
+            SONS.hyperPrep.element.play().catch(function () {});
+        } else if (etat.hyper) {
             SONS.hyper.element.play().catch(function () {});
         }
     }
