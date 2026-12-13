@@ -117,7 +117,7 @@ const TURBO_DURATION = 2;         // durée d'un turbo, en secondes
 // Même principe que le turbo : un vrai joueur va plus vite, le temps
 // minimum doit en tenir compte.
 // ---------------------------------------------------------------------
-const ITEMS_POUR_HYPER = 5;       // items à ramasser pour une hyper vitesse
+const ITEMS_POUR_HYPER = 20;      // items à ramasser pour une hyper vitesse
 const HYPER_DURATION = 5;         // durée, en secondes
 const HYPER_MULTIPLIER = 3;       // vitesse x 3
 const HYPER_LIGNES_SORTIE = 15;   // lignes droites (sans item) après la fin
@@ -300,7 +300,7 @@ function tempsMinimumPourScore(int $score): float
  * ITEMS_POUR_HYPER items (au plus un par ligne) ; pendant l'hyper
  * vitesse on parcourt au moins une quarantaine de lignes ; après la fin,
  * la piste reste HYPER_LIGNES_SORTIE lignes sans item. Deux hyper
- * vitesses sont donc séparées d'au moins 5 + 40 + 15 = 60 lignes environ.
+ * vitesses sont donc séparées d'au moins 20 + 40 + 15 = 75 lignes environ.
  *
  * Enfin, on ne peut pas aller plus vite que "toute la partie avec tous
  * les bonus à la fois" : temps sans bonus / (multiplicateurs).
