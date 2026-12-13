@@ -113,15 +113,19 @@ const TURBO_DURATION = 2;         // durée d'un turbo, en secondes
 
 // ---------------------------------------------------------------------
 // 2 ter. HYPER VITESSE (copie des réglages HYPER de galaxy.js)
-// Jauge remplie par les items verts => quelques secondes à vitesse x3.
+// Jauge remplie par les items verts => 3 phases : préparation (montée
+// légère jusqu'à x1.5), boom (x3), ralentissement (retour à x1).
 // Même principe que le turbo : un vrai joueur va plus vite, le temps
 // minimum doit en tenir compte.
 // ---------------------------------------------------------------------
 const ITEMS_POUR_HYPER = 20;      // items à ramasser pour une hyper vitesse
-const HYPER_DURATION = 5;         // durée, en secondes
-const HYPER_MULTIPLIER = 3;       // vitesse x 3
+const HYPER_PREPARATION = 3;      // durée de la préparation, en secondes
+const HYPER_PREPARATION_MULT = 1.5; // vitesse à la fin de la préparation
+const HYPER_DURATION = 5;         // durée du boom
+const HYPER_MULTIPLIER = 3;       // vitesse x 3 pendant le boom
+const HYPER_BOOM_MONTEE = 0.4;    // passage de x1.5 à x3
+const HYPER_RALENTI = 2;          // durée du ralentissement
 const HYPER_LIGNES_SORTIE = 15;   // lignes droites (sans item) après la fin
-const HYPER_TRANSITION = 2.5;     // rapidité de la montée / descente de vitesse
 
 
 // ---------------------------------------------------------------------
@@ -293,14 +297,13 @@ function tempsMinimumPourScore(int $score): float
  * proposer un autre : deux turbos sont séparés d'au moins
  * TURBO_TILE_FREQUENCY + 1 lignes.
  *
- * HYPER VITESSE. Pendant HYPER_DURATION secondes, la vitesse est
- * multipliée par HYPER_MULTIPLIER. Elle redescend ensuite en douceur
- * (environ 1 / HYPER_TRANSITION seconde de plus). Gain maximal :
- * (5 + 1 / 2,5) × (3 - 1) = 10,8 s. Pour une hyper vitesse, il faut
+ * HYPER VITESSE. Préparation 3 s (montée jusqu'à x1,5), boom 5 s à x3,
+ * ralentissement 2 s (retour à x1). Gain maximal :
+ * 3 × 0,5 / 2 + 5 × 2 + 2 × 2 / 2 = 12,75 s. Pour une hyper vitesse, il faut
  * ITEMS_POUR_HYPER items (au plus un par ligne) ; pendant l'hyper
- * vitesse on parcourt au moins une quarantaine de lignes ; après la fin,
+ * vitesse on parcourt au moins une soixantaine de lignes ; après la fin,
  * la piste reste HYPER_LIGNES_SORTIE lignes sans item. Deux hyper
- * vitesses sont donc séparées d'au moins 20 + 40 + 15 = 75 lignes environ.
+ * vitesses sont donc séparées d'au moins 20 + 60 + 15 = 95 lignes environ.
  *
  * Enfin, on ne peut pas aller plus vite que "toute la partie avec tous
  * les bonus à la fois" : temps sans bonus / (multiplicateurs).
@@ -318,18 +321,25 @@ function tempsMinimumAvecBonus(int $score): float
     $turbosMax = intdiv($lignes, TURBO_TILE_FREQUENCY + 1) + 1;
     $gainParTurbo = TURBO_DURATION * (TURBO_MULTIPLIER - 1);
 
-    // Hyper vitesses. Lignes parcourues au minimum pendant une hyper
-    // vitesse : au niveau 1 (le plus lent), la vitesse monte de x1 à x3
-    // en douceur ; exp() calcule ce qui est "perdu" pendant la montée.
-    $vitesseMin = PALIERS[0]['vitesse'];
-    $facteurMoyen = HYPER_MULTIPLIER - (HYPER_MULTIPLIER - 1)
-        * (1 - exp(-HYPER_TRANSITION * HYPER_DURATION)) / (HYPER_TRANSITION * HYPER_DURATION);
-    $lignesPendantHyper = LIGNES_PAR_SECONDE_PAR_VITESSE * $vitesseMin * $facteurMoyen * HYPER_DURATION;
+    // Hyper vitesses. Pendant chaque phase, la vitesse passe d'une valeur
+    // à une autre en douceur : en moyenne, elle vaut la moitié des deux.
+    // "Facteur × secondes" = distance parcourue, en "secondes de vitesse
+    // normale" : on compte le minimum (la montée du boom à x1.5).
+    $facteurSecondes = HYPER_PREPARATION * (1 + HYPER_PREPARATION_MULT) / 2
+        + HYPER_BOOM_MONTEE * HYPER_PREPARATION_MULT
+        + (HYPER_DURATION - HYPER_BOOM_MONTEE) * HYPER_MULTIPLIER
+        + HYPER_RALENTI * (HYPER_MULTIPLIER + 1) / 2;
+    // Lignes parcourues au minimum pendant une hyper vitesse (au niveau 1,
+    // le plus lent)
+    $lignesPendantHyper = LIGNES_PAR_SECONDE_PAR_VITESSE * PALIERS[0]['vitesse'] * $facteurSecondes;
     // Une hyper vitesse "consomme" au moins : les lignes des items, celles
     // parcourues pendant l'hyper vitesse, puis la ligne droite de sortie.
     $lignesParHyper = (int) (ITEMS_POUR_HYPER + $lignesPendantHyper + HYPER_LIGNES_SORTIE);
     $hypersMax = intdiv($lignes, $lignesParHyper) + 1;
-    $gainParHyper = (HYPER_DURATION + 1 / HYPER_TRANSITION) * (HYPER_MULTIPLIER - 1);
+    // Gain de temps maximal : on compte le boom entier à x3 (majoration)
+    $gainParHyper = HYPER_PREPARATION * (HYPER_PREPARATION_MULT - 1) / 2
+        + HYPER_DURATION * (HYPER_MULTIPLIER - 1)
+        + HYPER_RALENTI * (HYPER_MULTIPLIER - 1) / 2;
 
     $tempsAvecBonus = $tempsSansBonus
         - $turbosMax * $gainParTurbo
