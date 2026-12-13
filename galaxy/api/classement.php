@@ -25,7 +25,7 @@
  * peut envoyer une fausse requête. On ne peut pas l'empêcher à 100 %,
  * mais on rend la triche difficile :
  *   - chaque partie a un ticket à usage unique, créé par le serveur ;
- *   - le score doit être au moins égal au temps minimum (turbos compris) qu'un vrai joueur
+ *   - le score doit être au moins égal au temps minimum (bonus compris) qu'un vrai joueur
  *     met pour l'atteindre (calcul palier par palier, voir plus bas) ;
  *   - nombre de parties limité par visiteur ;
  *   - pseudo contrôlé (caractères autorisés, longueur, mots interdits).
@@ -110,6 +110,18 @@ const LIGNES_PAR_SECONDE_PAR_VITESSE = 2.4;
 const TURBO_TILE_FREQUENCY = 8;   // attente (en tuiles) entre deux turbos
 const TURBO_MULTIPLIER = 1.25;    // vitesse x 1.25 pendant le turbo
 const TURBO_DURATION = 2;         // durée d'un turbo, en secondes
+
+// ---------------------------------------------------------------------
+// 2 ter. HYPER VITESSE (copie des réglages HYPER de galaxy.js)
+// Jauge remplie par les items verts => quelques secondes à vitesse x3.
+// Même principe que le turbo : un vrai joueur va plus vite, le temps
+// minimum doit en tenir compte.
+// ---------------------------------------------------------------------
+const ITEMS_POUR_HYPER = 5;       // items à ramasser pour une hyper vitesse
+const HYPER_DURATION = 5;         // durée, en secondes
+const HYPER_MULTIPLIER = 3;       // vitesse x 3
+const HYPER_LIGNES_SORTIE = 15;   // lignes droites (sans item) après la fin
+const HYPER_TRANSITION = 2.5;     // rapidité de la montée / descente de vitesse
 
 
 // ---------------------------------------------------------------------
@@ -268,41 +280,64 @@ function tempsMinimumPourScore(int $score): float
 }
 
 /**
- * Temps minimum pour atteindre un score, en comptant les turbos.
+ * Temps minimum pour atteindre un score, en comptant les turbos et
+ * l'hyper vitesse.
  *
  * On imagine le joueur le plus chanceux possible : il prend TOUS les
- * turbos que le jeu peut proposer. Le jeu n'envoie pas son nombre de
- * turbos : un tricheur ne peut donc pas mentir dessus.
+ * bonus que le jeu peut proposer. Le jeu n'envoie pas le nombre de
+ * bonus pris : un tricheur ne peut donc pas mentir dessus.
  *
- * Gain d'un turbo : pendant TURBO_DURATION secondes, le vaisseau avance
- * TURBO_MULTIPLIER fois plus vite. Il parcourt donc en 2 s ce qui lui
- * aurait pris 2 × 1,25 = 2,5 s : il gagne 2 × (1,25 - 1) = 0,5 s.
+ * TURBO. Pendant TURBO_DURATION secondes, le vaisseau avance
+ * TURBO_MULTIPLIER fois plus vite : il gagne 2 × (1,25 - 1) = 0,5 s.
+ * Après un turbo, le jeu attend TURBO_TILE_FREQUENCY tuiles avant d'en
+ * proposer un autre : deux turbos sont séparés d'au moins
+ * TURBO_TILE_FREQUENCY + 1 lignes.
  *
- * Nombre maximum de turbos : après un turbo, le jeu attend
- * TURBO_TILE_FREQUENCY tuiles avant d'en proposer un autre. Deux tuiles
- * turbo sont donc séparées d'au moins TURBO_TILE_FREQUENCY + 1 lignes.
+ * HYPER VITESSE. Pendant HYPER_DURATION secondes, la vitesse est
+ * multipliée par HYPER_MULTIPLIER. Elle redescend ensuite en douceur
+ * (environ 1 / HYPER_TRANSITION seconde de plus). Gain maximal :
+ * (5 + 1 / 2,5) × (3 - 1) = 10,8 s. Pour une hyper vitesse, il faut
+ * ITEMS_POUR_HYPER items (au plus un par ligne) ; pendant l'hyper
+ * vitesse on parcourt au moins une quarantaine de lignes ; après la fin,
+ * la piste reste HYPER_LIGNES_SORTIE lignes sans item. Deux hyper
+ * vitesses sont donc séparées d'au moins 5 + 40 + 15 = 60 lignes environ.
  *
- * Enfin, même avec des turbos partout, on ne peut pas aller plus vite
- * que "toute la partie en turbo" : temps sans turbo / TURBO_MULTIPLIER.
+ * Enfin, on ne peut pas aller plus vite que "toute la partie avec tous
+ * les bonus à la fois" : temps sans bonus / (multiplicateurs).
  *
  * @param int $score  le score à vérifier
  * @return float      le temps minimum, en secondes
  */
-function tempsMinimumAvecTurbos(int $score): float
+function tempsMinimumAvecBonus(int $score): float
 {
-    $tempsSansTurbo = tempsMinimumPourScore($score);
-
+    $tempsSansBonus = tempsMinimumPourScore($score);
     $lignes = intdiv($score, 10); // 10 points par ligne
-    // intdiv() = division entière (sans virgule). +1 pour le cas où le
-    // tout premier turbo arrive tout de suite.
+
+    // Turbos. intdiv() = division entière (sans virgule). +1 pour le cas
+    // où le tout premier bonus arrive tout de suite.
     $turbosMax = intdiv($lignes, TURBO_TILE_FREQUENCY + 1) + 1;
     $gainParTurbo = TURBO_DURATION * (TURBO_MULTIPLIER - 1);
 
-    $tempsAvecTurbos = $tempsSansTurbo - $turbosMax * $gainParTurbo;
-    $tempsToutEnTurbo = $tempsSansTurbo / TURBO_MULTIPLIER;
+    // Hyper vitesses. Lignes parcourues au minimum pendant une hyper
+    // vitesse : au niveau 1 (le plus lent), la vitesse monte de x1 à x3
+    // en douceur ; exp() calcule ce qui est "perdu" pendant la montée.
+    $vitesseMin = PALIERS[0]['vitesse'];
+    $facteurMoyen = HYPER_MULTIPLIER - (HYPER_MULTIPLIER - 1)
+        * (1 - exp(-HYPER_TRANSITION * HYPER_DURATION)) / (HYPER_TRANSITION * HYPER_DURATION);
+    $lignesPendantHyper = LIGNES_PAR_SECONDE_PAR_VITESSE * $vitesseMin * $facteurMoyen * HYPER_DURATION;
+    // Une hyper vitesse "consomme" au moins : les lignes des items, celles
+    // parcourues pendant l'hyper vitesse, puis la ligne droite de sortie.
+    $lignesParHyper = (int) (ITEMS_POUR_HYPER + $lignesPendantHyper + HYPER_LIGNES_SORTIE);
+    $hypersMax = intdiv($lignes, $lignesParHyper) + 1;
+    $gainParHyper = (HYPER_DURATION + 1 / HYPER_TRANSITION) * (HYPER_MULTIPLIER - 1);
+
+    $tempsAvecBonus = $tempsSansBonus
+        - $turbosMax * $gainParTurbo
+        - $hypersMax * $gainParHyper;
+    $tempsToutEnBonus = $tempsSansBonus / (TURBO_MULTIPLIER * HYPER_MULTIPLIER);
 
     // max() garde la plus grande des deux valeurs : la limite la plus stricte
-    return max($tempsAvecTurbos, $tempsToutEnTurbo);
+    return max($tempsAvecBonus, $tempsToutEnBonus);
 }
 
 
@@ -434,12 +469,12 @@ if ($action === 'score') {
     // Le score doit être un entier positif, multiple de 10 (le jeu
     // donne 10 points par ligne), et ne pas être plus rapide qu'un
     // vrai joueur : la durée réelle doit au moins égaler le temps
-    // minimum calculé palier par palier, turbos compris (+2 secondes de marge).
+    // minimum calculé palier par palier, bonus compris (+2 secondes de marge).
     // is_int() est testé en premier : la fonction n'est appelée que
     // si le score est bien un entier (le || arrête les tests dès qu'un échoue).
     $duree = $maintenant - $debut;
     if (!is_int($score) || $score <= 0 || $score % 10 !== 0 || $score > SCORE_MAX_ABSOLU
-        || $duree + 2 < tempsMinimumAvecTurbos($score)) {
+        || $duree + 2 < tempsMinimumAvecBonus($score)) {
         repondre(['erreur' => 'Score refusé.'], 400);
     }
 

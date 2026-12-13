@@ -98,6 +98,10 @@ const HYPER_DURATION = 5;         // durée de l'hyper vitesse, en secondes
 const HYPER_MULTIPLIER = 3;       // vitesse x 3 pendant l'hyper vitesse
 const HYPER_LIGNES_SORTIE = 15;   // lignes droites gardées après la fin,
                                   // le temps de reprendre la main
+const HYPER_TRANSITION = 2.5;     // rapidité de la montée / descente de vitesse
+// ATTENTION : ITEMS_POUR_HYPER, HYPER_DURATION, HYPER_MULTIPLIER,
+// HYPER_LIGNES_SORTIE et HYPER_TRANSITION sont recopiés dans
+// api/classement.php (calcul anti-triche) : change-les aux deux endroits.
 const COULEUR_ITEM = "#39ff14";   // vert fluo
 const NB_ETOILES = 90;            // traits lumineux de l'effet hyper vitesse
 
@@ -1056,7 +1060,7 @@ function update(temps) {
         // hyperFacteur se rapproche de sa cible un peu à chaque image :
         // la vitesse monte (ou redescend) en douceur au lieu de sauter.
         const cible = etat.hyper ? HYPER_MULTIPLIER : 1;
-        etat.hyperFacteur += (cible - etat.hyperFacteur) * Math.min(1, dt * 2.5);
+        etat.hyperFacteur += (cible - etat.hyperFacteur) * Math.min(1, dt * HYPER_TRANSITION);
         animerEtoiles(dt);
 
         // Avancer (défilement vertical) : vitesse du niveau x turbo x hyper
