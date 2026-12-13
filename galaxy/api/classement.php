@@ -25,7 +25,7 @@
  * peut envoyer une fausse requête. On ne peut pas l'empêcher à 100 %,
  * mais on rend la triche difficile :
  *   - chaque partie a un ticket à usage unique, créé par le serveur ;
- *   - le score doit être au moins égal au temps minimum qu'un vrai joueur
+ *   - le score doit être au moins égal au temps minimum (turbos compris) qu'un vrai joueur
  *     met pour l'atteindre (calcul palier par palier, voir plus bas) ;
  *   - nombre de parties limité par visiteur ;
  *   - pseudo contrôlé (caractères autorisés, longueur, mots interdits).
@@ -99,6 +99,17 @@ const PALIERS = [
 // Dans galaxy.js, la vitesse en lignes par seconde vaut 2,4 × speedY
 // (ce facteur vient de la hauteur de l'écran et des 60 images par seconde).
 const LIGNES_PAR_SECONDE_PAR_VITESSE = 2.4;
+
+// ---------------------------------------------------------------------
+// 2 bis. TURBO (copie des réglages TURBO de galaxy.js)
+// Une tuile turbo fait accélérer le vaisseau : un vrai joueur peut donc
+// atteindre un score un peu plus vite que sans turbo. Le calcul du temps
+// minimum doit en tenir compte, sinon ses scores seraient refusés.
+// Si tu modifies ces réglages dans galaxy.js, modifie-les aussi ici.
+// ---------------------------------------------------------------------
+const TURBO_TILE_FREQUENCY = 8;   // attente (en tuiles) entre deux turbos
+const TURBO_MULTIPLIER = 1.25;    // vitesse x 1.25 pendant le turbo
+const TURBO_DURATION = 2;         // durée d'un turbo, en secondes
 
 
 // ---------------------------------------------------------------------
@@ -256,6 +267,44 @@ function tempsMinimumPourScore(int $score): float
     return $temps;
 }
 
+/**
+ * Temps minimum pour atteindre un score, en comptant les turbos.
+ *
+ * On imagine le joueur le plus chanceux possible : il prend TOUS les
+ * turbos que le jeu peut proposer. Le jeu n'envoie pas son nombre de
+ * turbos : un tricheur ne peut donc pas mentir dessus.
+ *
+ * Gain d'un turbo : pendant TURBO_DURATION secondes, le vaisseau avance
+ * TURBO_MULTIPLIER fois plus vite. Il parcourt donc en 2 s ce qui lui
+ * aurait pris 2 × 1,25 = 2,5 s : il gagne 2 × (1,25 - 1) = 0,5 s.
+ *
+ * Nombre maximum de turbos : après un turbo, le jeu attend
+ * TURBO_TILE_FREQUENCY tuiles avant d'en proposer un autre. Deux tuiles
+ * turbo sont donc séparées d'au moins TURBO_TILE_FREQUENCY + 1 lignes.
+ *
+ * Enfin, même avec des turbos partout, on ne peut pas aller plus vite
+ * que "toute la partie en turbo" : temps sans turbo / TURBO_MULTIPLIER.
+ *
+ * @param int $score  le score à vérifier
+ * @return float      le temps minimum, en secondes
+ */
+function tempsMinimumAvecTurbos(int $score): float
+{
+    $tempsSansTurbo = tempsMinimumPourScore($score);
+
+    $lignes = intdiv($score, 10); // 10 points par ligne
+    // intdiv() = division entière (sans virgule). +1 pour le cas où le
+    // tout premier turbo arrive tout de suite.
+    $turbosMax = intdiv($lignes, TURBO_TILE_FREQUENCY + 1) + 1;
+    $gainParTurbo = TURBO_DURATION * (TURBO_MULTIPLIER - 1);
+
+    $tempsAvecTurbos = $tempsSansTurbo - $turbosMax * $gainParTurbo;
+    $tempsToutEnTurbo = $tempsSansTurbo / TURBO_MULTIPLIER;
+
+    // max() garde la plus grande des deux valeurs : la limite la plus stricte
+    return max($tempsAvecTurbos, $tempsToutEnTurbo);
+}
+
 
 // ---------------------------------------------------------------------
 // 4. RÉCEPTION DE LA REQUÊTE
@@ -385,12 +434,12 @@ if ($action === 'score') {
     // Le score doit être un entier positif, multiple de 10 (le jeu
     // donne 10 points par ligne), et ne pas être plus rapide qu'un
     // vrai joueur : la durée réelle doit au moins égaler le temps
-    // minimum calculé palier par palier (+2 secondes de marge).
+    // minimum calculé palier par palier, turbos compris (+2 secondes de marge).
     // is_int() est testé en premier : la fonction n'est appelée que
     // si le score est bien un entier (le || arrête les tests dès qu'un échoue).
     $duree = $maintenant - $debut;
     if (!is_int($score) || $score <= 0 || $score % 10 !== 0 || $score > SCORE_MAX_ABSOLU
-        || $duree + 2 < tempsMinimumPourScore($score)) {
+        || $duree + 2 < tempsMinimumAvecTurbos($score)) {
         repondre(['erreur' => 'Score refusé.'], 400);
     }
 
