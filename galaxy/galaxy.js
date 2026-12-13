@@ -73,6 +73,17 @@ const END_INDEX = START_INDEX + V_NB_LINES - 1;
 // quand on passe un niveau.
 const COULEUR_VAISSEAU = "#000000";
 const COULEUR_VAISSEAU_NIVEAU = "rgb(94, 204, 255)"; // (0.37, 0.80, 1) dans Kivy
+const COULEUR_TUILE = "#ffffff";
+
+// Turbo (mêmes valeurs que main.py). Une tuile turbo est violette :
+// le vaisseau qui passe dessus accélère pendant TURBO_DURATION secondes.
+// ATTENTION : si tu changes ces valeurs, change aussi la partie
+// "TURBO" de api/classement.php (le calcul anti-triche en dépend).
+const TURBO_TILE_FREQUENCY = 8;   // 1 chance sur 8, et 8 tuiles d'attente entre deux turbos
+const TURBO_COOLDOWN_DEPART = 10; // pas de turbo sur les 10 premières tuiles générées
+const TURBO_MULTIPLIER = 1.25;    // vitesse x 1.25 pendant le turbo
+const TURBO_DURATION = 2;         // durée du turbo, en secondes
+const COULEUR_TURBO = "#7300ff";  // violet UV, (0.45, 0, 1) dans Kivy
 
 // Clé utilisée pour ranger le meilleur score dans le navigateur
 const CLE_RECORD = "galaxy-meilleur-score";
@@ -152,7 +163,12 @@ const etat = {
     currentSpeedX: 0,       // vitesse horizontale actuelle (0 = tout droit)
     speedY: 0,              // vitesse d'avancée, fixée par le niveau
 
-    tilesCoordinates: [],   // liste des tuiles du terrain : [x, y]
+    tilesCoordinates: [],   // liste des tuiles du terrain : [x, y, turbo]
+
+    // Turbo
+    turboSpeed: 1,          // multiplicateur de vitesse : 1 = normal
+    turboCooldown: 0,       // tuiles à générer avant qu'un turbo soit possible
+    minuteurTurbo: null,    // identifiant du setTimeout qui finira le turbo
     shipCoordinates: [[0, 0], [0, 0], [0, 0]], // les 3 coins du vaisseau
 
     score: 0,
@@ -224,6 +240,7 @@ const SONS = {
     vitesse: { element: document.getElementById("son-vitesse"), volume: 0.25 },
     impact: { element: document.getElementById("son-impact"), volume: 0.3 },
     voix: { element: document.getElementById("son-voix"), volume: 0.5 },
+    boost: { element: document.getElementById("son-boost"), volume: 0.5 },
 };
 
 /**
@@ -367,7 +384,7 @@ function getTileCoordinates(tiX, tiY) {
  */
 function preFillTilesCoordinates() {
     for (let i = 0; i < NB_PRE_FILL_TILES; i++) {
-        etat.tilesCoordinates.push([0, i]);
+        etat.tilesCoordinates.push([0, i, false]); // false = pas turbo
     }
 }
 
@@ -398,7 +415,21 @@ function generateTilesCoordinates() {
 
     // 3. Ajouter des tuiles jusqu'à en avoir NB_TILES
     for (let i = etat.tilesCoordinates.length; i < NB_TILES; i++) {
-        etat.tilesCoordinates.push([lastX, lastY]);
+        // Tirage au sort du turbo (generate_tiles_coordinates dans main.py) :
+        // 1 chance sur TURBO_TILE_FREQUENCY, seulement si l'attente depuis
+        // le dernier turbo est terminée.
+        // Math.floor(Math.random() * N) donne un entier de 0 à N-1.
+        let turbo = false;
+        const tirage = Math.floor(Math.random() * TURBO_TILE_FREQUENCY);
+        if (tirage === 0 && etat.turboCooldown <= 0) {
+            turbo = true;
+            etat.turboCooldown = TURBO_TILE_FREQUENCY;
+        } else {
+            etat.turboCooldown -= 1;
+        }
+
+        etat.tilesCoordinates.push([lastX, lastY, turbo]);
+        // Les tuiles d'un virage (ajoutées juste après) ne sont jamais turbo
 
         // 0 = tout droit, 1 = virage à droite, 2 = virage à gauche
         // Math.random() donne un nombre entre 0 et 1 (exclu) ;
@@ -415,15 +446,15 @@ function generateTilesCoordinates() {
 
         if (r === 1) {
             lastX += 1;
-            etat.tilesCoordinates.push([lastX, lastY]);
+            etat.tilesCoordinates.push([lastX, lastY, false]);
             lastY += 1;
-            etat.tilesCoordinates.push([lastX, lastY]);
+            etat.tilesCoordinates.push([lastX, lastY, false]);
         }
         if (r === 2) {
             lastX -= 1;
-            etat.tilesCoordinates.push([lastX, lastY]);
+            etat.tilesCoordinates.push([lastX, lastY, false]);
             lastY += 1;
-            etat.tilesCoordinates.push([lastX, lastY]);
+            etat.tilesCoordinates.push([lastX, lastY, false]);
         }
 
         lastY += 1;
@@ -457,13 +488,20 @@ function updateShip() {
  * @returns {boolean} true si le vaisseau est sur la piste
  */
 function checkShipCollisions() {
-    for (const [tiX, tiY] of etat.tilesCoordinates) {
+    // entries() donne à la fois la position (index) et la tuile
+    for (const [index, [tiX, tiY, turbo]] of etat.tilesCoordinates.entries()) {
         // Les tuiles sont rangées de la plus proche à la plus lointaine :
         // inutile de tester celles qui sont loin devant.
         if (tiY > etat.currentYLoop + 1) {
             return false;
         }
         if (checkShipCollisionWithTile(tiX, tiY)) {
+            // Tuile turbo touchée : on lance le turbo, puis la tuile
+            // redevient normale pour ne pas le relancer à chaque image.
+            if (turbo) {
+                activerTurbo();
+                etat.tilesCoordinates[index] = [tiX, tiY, false];
+            }
             return true;
         }
     }
@@ -482,6 +520,35 @@ function checkShipCollisionWithTile(tiX, tiY) {
         }
     }
     return false;
+}
+
+
+/* ---------------------------------------------------------------------
+   8 bis. TURBO (init_turbo et end_turbo dans main.py)
+   --------------------------------------------------------------------- */
+
+/**
+ * Lance le turbo : son, vaisseau violet et vitesse augmentée.
+ * Si un turbo est déjà en cours, il est prolongé : on annule sa fin
+ * prévue (clearTimeout, l'équivalent de Clock.unschedule) et on en
+ * programme une nouvelle TURBO_DURATION secondes plus tard.
+ */
+function activerTurbo() {
+    jouerSon("boost");
+    etat.couleurVaisseau = COULEUR_TURBO;
+    etat.turboSpeed = TURBO_MULTIPLIER;
+    clearTimeout(etat.minuteurTurbo);
+    etat.minuteurTurbo = setTimeout(finirTurbo, TURBO_DURATION * 1000);
+}
+
+/**
+ * Termine le turbo : le vaisseau redevient noir et retrouve sa vitesse.
+ */
+function finirTurbo() {
+    clearTimeout(etat.minuteurTurbo);
+    etat.minuteurTurbo = null;
+    etat.couleurVaisseau = COULEUR_VAISSEAU;
+    etat.turboSpeed = 1;
 }
 
 
@@ -644,11 +711,14 @@ function dessiner() {
     // Tuiles (seulement les NB_TILES premières, comme dans Kivy)
     const nbTuiles = Math.min(NB_TILES, etat.tilesCoordinates.length);
     for (let i = 0; i < nbTuiles; i++) {
-        const [tiX, tiY] = etat.tilesCoordinates[i];
+        const [tiX, tiY, turbo] = etat.tilesCoordinates[i];
         const [x1, y1] = getTileCoordinates(tiX, tiY);
         const [x2, y2] = getTileCoordinates(tiX + 1, tiY + 1);
+        // Violet si c'est une tuile turbo, blanc sinon
+        // (condition ? siVrai : siFaux est un "if" écrit sur une ligne)
+        const couleur = turbo ? COULEUR_TURBO : COULEUR_TUILE;
         // Les 4 coins de la tuile, dans l'ordre du tour
-        remplirForme([[x1, y1], [x1, y2], [x2, y2], [x2, y1]], "#ffffff");
+        remplirForme([[x1, y1], [x1, y2], [x2, y2], [x2, y1]], couleur);
     }
 
     // Vaisseau
@@ -686,8 +756,8 @@ function update(temps) {
     updateShip();
 
     if (etat.partieCommencee && !etat.gameOver && !etat.pause) {
-        // Avancer (défilement vertical)
-        const speedY = etat.speedY * etat.hauteur / 100;
+        // Avancer (défilement vertical) : vitesse du niveau x turbo
+        const speedY = etat.speedY * etat.turboSpeed * etat.hauteur / 100;
         etat.currentOffsetY += speedY * timeFactor;
 
         // Chaque fois qu'on dépasse une ligne horizontale : +10 points
@@ -727,6 +797,10 @@ function resetGame() {
     etat.currentSpeedX = 0;
     etat.currentOffsetX = 0;
     etat.directionsAppuyees.clear();
+    // Turbo : on arrête celui en cours et on remet l'attente de départ
+    // (avant generateTilesCoordinates, qui s'en sert)
+    finirTurbo();
+    etat.turboCooldown = TURBO_COOLDOWN_DEPART;
     etat.tilesCoordinates = [];
     preFillTilesCoordinates();
     generateTilesCoordinates();
