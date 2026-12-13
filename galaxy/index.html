@@ -43,6 +43,8 @@
             <p>LEVEL: <span id="hud-niveau">1</span></p>
             <!-- Barre de progression vers le niveau suivant -->
             <div class="hud-barre"><div class="hud-barre-remplie" id="hud-progression"></div></div>
+            <!-- Jauge verte des items : pleine = hyper vitesse -->
+            <div class="hud-barre hud-barre-hyper"><div class="hud-barre-remplie" id="hud-hyper"></div></div>
         </div>
 
         <!-- Boutons en haut à droite -->
@@ -143,6 +145,8 @@
     <audio id="son-impact" data-fichier="gameover_impact.mp3" preload="auto"></audio>
     <audio id="son-voix" data-fichier="gameover_voice.mp3" preload="auto"></audio>
     <audio id="son-boost" data-fichier="boost.mp3" preload="auto"></audio>
+    <audio id="son-item" data-fichier="item.mp3" preload="auto"></audio>
+    <audio id="son-hyper" data-fichier="hyper.mp3" preload="auto"></audio>
 
 </body>
 </html>

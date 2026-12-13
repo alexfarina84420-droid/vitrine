@@ -85,6 +85,26 @@ const TURBO_MULTIPLIER = 1.25;    // vitesse x 1.25 pendant le turbo
 const TURBO_DURATION = 2;         // durée du turbo, en secondes
 const COULEUR_TURBO = "#7300ff";  // violet UV, (0.45, 0, 1) dans Kivy
 
+// Items verts et HYPER VITESSE.
+// Des items verts apparaissent sur la piste. Chaque item ramassé remplit
+// la jauge verte du HUD. Jauge pleine : la piste devient une ligne
+// droite, le vaisseau se recentre et file à très grande vitesse pendant
+// HYPER_DURATION secondes. Pendant ce temps, on ne peut ni tourner ni
+// perdre.
+const ITEM_FREQUENCY = 5;         // 1 chance sur 5 qu'une tuile porte un item
+const ITEM_TAILLE = 0.18;         // demi-taille du losange, en part de tuile
+const ITEMS_POUR_HYPER = 5;       // items à ramasser pour remplir la jauge
+const HYPER_DURATION = 5;         // durée de l'hyper vitesse, en secondes
+const HYPER_MULTIPLIER = 3;       // vitesse x 3 pendant l'hyper vitesse
+const HYPER_LIGNES_SORTIE = 15;   // lignes droites gardées après la fin,
+                                  // le temps de reprendre la main
+const HYPER_TRANSITION = 2.5;     // rapidité de la montée / descente de vitesse
+// ATTENTION : ITEMS_POUR_HYPER, HYPER_DURATION, HYPER_MULTIPLIER,
+// HYPER_LIGNES_SORTIE et HYPER_TRANSITION sont recopiés dans
+// api/classement.php (calcul anti-triche) : change-les aux deux endroits.
+const COULEUR_ITEM = "#39ff14";   // vert fluo
+const NB_ETOILES = 90;            // traits lumineux de l'effet hyper vitesse
+
 // Clé utilisée pour ranger le meilleur score dans le navigateur
 const CLE_RECORD = "galaxy-meilleur-score";
 const CLE_SON = "galaxy-son-coupe";
@@ -169,6 +189,18 @@ const etat = {
     turboSpeed: 1,          // multiplicateur de vitesse : 1 = normal
     turboCooldown: 0,       // tuiles à générer avant qu'un turbo soit possible
     minuteurTurbo: null,    // identifiant du setTimeout qui finira le turbo
+
+    // Items et hyper vitesse
+    items: [],              // items verts sur la piste : [x, y] (comme une tuile)
+    jauge: 0,               // nombre d'items ramassés (0 à ITEMS_POUR_HYPER)
+    hyper: false,           // true pendant l'hyper vitesse
+    hyperRestant: 0,        // secondes d'hyper vitesse restantes
+    hyperFacteur: 1,        // multiplicateur actuel : monte de 1 à 3 en douceur
+    colonneHyper: 0,        // colonne de la ligne droite (index de tuile)
+    ligneDroiteFinY: -1,    // jusqu'à cette ligne, la piste est générée tout droit
+    etoiles: [],            // traits de l'effet visuel : { angle, distance }
+    intensiteAffichee: -1,  // dernière intensité envoyée au CSS (évite de
+                            // modifier le style à chaque image pour rien)
     shipCoordinates: [[0, 0], [0, 0], [0, 0]], // les 3 coins du vaisseau
 
     score: 0,
@@ -209,6 +241,7 @@ const hudRecord = document.getElementById("hud-record");
 const hudScore = document.getElementById("hud-score");
 const hudNiveau = document.getElementById("hud-niveau");
 const hudProgression = document.getElementById("hud-progression");
+const hudHyper = document.getElementById("hud-hyper");
 
 const menu = document.getElementById("menu");
 const menuTitre = document.getElementById("menu-titre");
@@ -241,6 +274,8 @@ const SONS = {
     impact: { element: document.getElementById("son-impact"), volume: 0.3 },
     voix: { element: document.getElementById("son-voix"), volume: 0.5 },
     boost: { element: document.getElementById("son-boost"), volume: 0.5 },
+    item: { element: document.getElementById("son-item"), volume: 0.4 },
+    hyper: { element: document.getElementById("son-hyper"), volume: 0.7 },
 };
 
 /**
@@ -405,6 +440,10 @@ function generateTilesCoordinates() {
             etat.tilesCoordinates.splice(i, 1); // retire 1 élément à l'index i
         }
     }
+    // Pareil pour les items verts dépassés (filter garde ceux qui sont devant)
+    etat.items = etat.items.filter(function ([x, y]) {
+        return y >= etat.currentYLoop;
+    });
 
     // 2. Repartir de la dernière tuile existante
     if (etat.tilesCoordinates.length > 0) {
@@ -415,6 +454,14 @@ function generateTilesCoordinates() {
 
     // 3. Ajouter des tuiles jusqu'à en avoir NB_TILES
     for (let i = etat.tilesCoordinates.length; i < NB_TILES; i++) {
+        // Hyper vitesse (et quelques lignes après) : ligne droite, sans
+        // turbo ni item. "continue" passe directement au tour suivant.
+        if (lastY <= etat.ligneDroiteFinY) {
+            etat.tilesCoordinates.push([lastX, lastY, false]);
+            lastY += 1;
+            continue;
+        }
+
         // Tirage au sort du turbo (generate_tiles_coordinates dans main.py) :
         // 1 chance sur TURBO_TILE_FREQUENCY, seulement si l'attente depuis
         // le dernier turbo est terminée.
@@ -429,6 +476,12 @@ function generateTilesCoordinates() {
         }
 
         etat.tilesCoordinates.push([lastX, lastY, turbo]);
+
+        // Tirage au sort d'un item vert, jamais sur une tuile turbo
+        if (!turbo && Math.floor(Math.random() * ITEM_FREQUENCY) === 0) {
+            etat.items.push([lastX, lastY]);
+        }
+
         // Les tuiles d'un virage (ajoutées juste après) ne sont jamais turbo
 
         // 0 = tout droit, 1 = virage à droite, 2 = virage à gauche
@@ -523,8 +576,125 @@ function checkShipCollisionWithTile(tiX, tiY) {
 }
 
 
+/**
+ * Vérifie si le vaisseau ramasse un item vert. La zone de ramassage est
+ * plus petite que la tuile (de 20 % à 80 %) : il faut viser l'item.
+ * Un item ramassé disparaît et remplit la jauge d'un cran.
+ */
+function verifierItems() {
+    // On parcourt la liste à l'envers pour pouvoir retirer un item
+    // sans décaler ceux qu'il reste à vérifier.
+    for (let i = etat.items.length - 1; i >= 0; i--) {
+        const [tiX, tiY] = etat.items[i];
+        const [xmin, ymin] = getTileCoordinates(tiX + 0.2, tiY + 0.2);
+        const [xmax, ymax] = getTileCoordinates(tiX + 0.8, tiY + 0.8);
+        // some() renvoie true si AU MOINS un coin du vaisseau est dans la zone
+        const touche = etat.shipCoordinates.some(function ([px, py]) {
+            return xmin <= px && px <= xmax && ymin <= py && py <= ymax;
+        });
+        if (touche) {
+            etat.items.splice(i, 1);
+            ramasserItem();
+            // On s'arrête là : si la jauge est pleine, activerHyper() vient
+            // de vider etat.items, et la boucle lirait une case qui n'existe plus.
+            return;
+        }
+    }
+}
+
+/**
+ * Un item vient d'être ramassé : la jauge monte, et si elle est pleine,
+ * l'hyper vitesse se déclenche.
+ */
+function ramasserItem() {
+    jouerSon("item");
+    etat.jauge += 1;
+    if (etat.jauge >= ITEMS_POUR_HYPER) {
+        activerHyper();
+    }
+    majJauge();
+}
+
+
 /* ---------------------------------------------------------------------
-   8 bis. TURBO (init_turbo et end_turbo dans main.py)
+   8 ter. HYPER VITESSE
+   Déroulé :
+     1. activerHyper() : la piste devant est remplacée par une ligne
+        droite, dans la colonne où se trouve le vaisseau ;
+     2. pendant HYPER_DURATION secondes, update() recentre le vaisseau,
+        ignore les touches, monte la vitesse jusqu'à x HYPER_MULTIPLIER
+        et ne teste plus le game over ;
+     3. terminerHyper() : la vitesse redescend en douceur et la piste
+        reste droite encore HYPER_LIGNES_SORTIE lignes.
+   --------------------------------------------------------------------- */
+
+/**
+ * Colonne de tuile qui se trouve sous le vaisseau (au centre de l'écran).
+ * Le centre de la colonne c est à : largeur / 2 + c × espacement + décalage.
+ * On cherche donc c pour que ce centre soit au milieu de l'écran.
+ */
+function colonneSousLeVaisseau() {
+    const spacing = V_LINES_SPACING * etat.largeur;
+    // Math.round arrondit à l'entier le plus proche
+    return Math.round(-etat.currentOffsetX / spacing);
+}
+
+function activerHyper() {
+    etat.hyper = true;
+    etat.hyperRestant = HYPER_DURATION;
+    etat.jauge = 0;
+    finirTurbo(); // pas de turbo pendant l'hyper vitesse
+    etat.couleurVaisseau = COULEUR_ITEM;
+
+    // La ligne droite part de la colonne du vaisseau. On garde les tuiles
+    // de la ligne actuelle (celle sous le vaisseau), on enlève toutes
+    // celles de devant, puis on régénère : comme ligneDroiteFinY vaut
+    // l'infini, generateTilesCoordinates() ne fait plus que du tout droit.
+    etat.colonneHyper = colonneSousLeVaisseau();
+    etat.ligneDroiteFinY = Infinity;
+    etat.tilesCoordinates = etat.tilesCoordinates.filter(function ([x, y]) {
+        return y <= etat.currentYLoop;
+    });
+    etat.tilesCoordinates.push([etat.colonneHyper, etat.currentYLoop, false]);
+    etat.items = [];
+    generateTilesCoordinates();
+
+    arreterSon("hyper");
+    jouerSon("hyper");
+}
+
+function terminerHyper() {
+    etat.hyper = false;
+    etat.hyperRestant = 0;
+    etat.couleurVaisseau = COULEUR_VAISSEAU;
+    // Encore quelques lignes droites après la fin, puis la piste
+    // redevient normale (virages, turbos, items).
+    etat.ligneDroiteFinY = etat.currentYLoop + HYPER_LIGNES_SORTIE;
+    // Si le joueur garde une flèche appuyée, on la reprend en compte
+    majDirection();
+    majJauge();
+}
+
+/**
+ * Met à jour la jauge verte du HUD. Pendant l'hyper vitesse, elle
+ * montre le temps restant (elle se vide), sinon les items ramassés.
+ */
+function majJauge() {
+    let remplissage;
+    if (etat.hyper) {
+        remplissage = etat.hyperRestant / HYPER_DURATION;
+    } else {
+        remplissage = etat.jauge / ITEMS_POUR_HYPER;
+    }
+    hudHyper.style.width = (remplissage * 100) + "%";
+    // classList.toggle(classe, condition) : ajoute la classe si la
+    // condition est vraie, l'enlève sinon (la barre clignote en CSS)
+    hudHyper.classList.toggle("en-hyper", etat.hyper);
+}
+
+
+/* ---------------------------------------------------------------------
+   8 quater. TURBO (init_turbo et end_turbo dans main.py)
    --------------------------------------------------------------------- */
 
 /**
@@ -590,12 +760,17 @@ function appliquerNiveau() {
     if (etat.niveau !== 1) {
         jouerSon("vitesse");
         jouerSon("niveau");
-        etat.couleurVaisseau = COULEUR_VAISSEAU_NIVEAU;
-        // setTimeout(fonction, délai) lance la fonction plus tard
-        // (délai en millisecondes) : ici, 2 secondes.
-        setTimeout(function () {
-            etat.couleurVaisseau = COULEUR_VAISSEAU;
-        }, 2000);
+        // Pendant l'hyper vitesse, le vaisseau garde sa couleur verte
+        if (!etat.hyper) {
+            etat.couleurVaisseau = COULEUR_VAISSEAU_NIVEAU;
+            // setTimeout(fonction, délai) lance la fonction plus tard
+            // (délai en millisecondes) : ici, 2 secondes.
+            setTimeout(function () {
+                if (!etat.hyper) {
+                    etat.couleurVaisseau = COULEUR_VAISSEAU;
+                }
+            }, 2000);
+        }
     }
 }
 
@@ -721,8 +896,125 @@ function dessiner() {
         remplirForme([[x1, y1], [x1, y2], [x2, y2], [x2, y1]], couleur);
     }
 
+    // Items verts : un petit losange au centre de leur tuile, avec un
+    // halo lumineux (shadowBlur). Les coordonnées à virgule (x + 0.5)
+    // donnent le centre de la tuile, et la perspective réduit tout
+    // seul les items lointains.
+    ctx.shadowColor = COULEUR_ITEM;
+    ctx.shadowBlur = 12;
+    for (const [tiX, tiY] of etat.items) {
+        const cx = tiX + 0.5;
+        const cy = tiY + 0.5;
+        const coins = [
+            [cx, cy - ITEM_TAILLE],   // bas
+            [cx - ITEM_TAILLE, cy],   // gauche
+            [cx, cy + ITEM_TAILLE],   // haut
+            [cx + ITEM_TAILLE, cy],   // droite
+        ].map(function ([x, y]) {
+            return getTileCoordinates(x, y); // grille -> écran à plat
+        });
+        remplirForme(coins, COULEUR_ITEM);
+    }
+    ctx.shadowBlur = 0; // sinon le halo s'appliquerait au reste
+
     // Vaisseau
     remplirForme(etat.shipCoordinates, etat.couleurVaisseau);
+
+    // Effet hyper vitesse, par-dessus le reste
+    dessinerEffetHyper();
+}
+
+/**
+ * Intensité de l'effet hyper vitesse : 0 = vitesse normale,
+ * 1 = vitesse maximale. Elle suit hyperFacteur, qui monte et descend
+ * en douceur : l'effet apparaît et disparaît donc progressivement.
+ */
+function intensiteHyper() {
+    return (etat.hyperFacteur - 1) / (HYPER_MULTIPLIER - 1);
+}
+
+/**
+ * Fait avancer les traits lumineux de l'effet (appelée par update).
+ * Chaque trait part du point de fuite et s'en éloigne de plus en plus
+ * vite (vitesse proportionnelle à sa distance) : c'est ce qui donne
+ * l'impression de foncer dans les étoiles.
+ * @param {number} dt - temps écoulé depuis l'image précédente (secondes)
+ */
+function animerEtoiles(dt) {
+    const intensite = intensiteHyper();
+    if (intensite <= 0.01) {
+        etat.etoiles = [];
+        return;
+    }
+    // Création des traits au premier passage
+    while (etat.etoiles.length < NB_ETOILES) {
+        etat.etoiles.push(nouvelleEtoile());
+    }
+    const distanceMax = Math.max(etat.largeur, etat.hauteur);
+    etat.etoiles.forEach(function (etoile, i) {
+        etoile.distance += etoile.distance * (1 + 4 * intensite) * dt;
+        if (etoile.distance > distanceMax) {
+            etat.etoiles[i] = nouvelleEtoile(); // sorti de l'écran : on recycle
+        }
+    });
+}
+
+/**
+ * Crée un trait lumineux : une direction au hasard (angle en radians,
+ * de 0 à 2π = un tour complet) et une distance de départ près du centre.
+ */
+function nouvelleEtoile() {
+    return {
+        angle: Math.random() * Math.PI * 2,
+        distance: 5 + Math.random() * etat.largeur * 0.15,
+    };
+}
+
+/**
+ * Dessine l'effet hyper vitesse : traits lumineux et bords assombris.
+ * Le zoom du fond est fait en CSS (variable --hyper, voir galaxy.css).
+ */
+function dessinerEffetHyper() {
+    const intensite = intensiteHyper();
+
+    // On ne touche au style que si la valeur a changé : modifier le CSS
+    // à chaque image, même avec la même valeur, coûte pour rien.
+    const arrondi = Math.round(intensite * 100) / 100;
+    if (arrondi !== etat.intensiteAffichee) {
+        zoneJeu.style.setProperty("--hyper", arrondi);
+        etat.intensiteAffichee = arrondi;
+    }
+    if (intensite <= 0.01) {
+        return;
+    }
+
+    // Point de fuite, en coordonnées du canvas (y vers le bas)
+    const fuiteX = etat.largeur / 2;
+    const fuiteY = etat.hauteur * (1 - PERSPECTIVE_Y);
+
+    // 1. Traits lumineux : plus l'intensité est forte, plus ils sont longs
+    ctx.strokeStyle = "rgba(225, 255, 235, " + intensite + ")";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const etoile of etat.etoiles) {
+        const longueur = etoile.distance * 0.6 * intensite;
+        const dx = Math.cos(etoile.angle);
+        const dy = Math.sin(etoile.angle);
+        ctx.moveTo(fuiteX + dx * etoile.distance, fuiteY + dy * etoile.distance);
+        ctx.lineTo(fuiteX + dx * (etoile.distance + longueur),
+                   fuiteY + dy * (etoile.distance + longueur));
+    }
+    ctx.stroke();
+
+    // 2. Bords assombris (vignette) : un dégradé en cercle, transparent
+    //    autour du point de fuite et sombre vers les côtés de l'écran.
+    const rayon = Math.max(etat.largeur, etat.hauteur);
+    const degrade = ctx.createRadialGradient(fuiteX, fuiteY, rayon * 0.2,
+                                             fuiteX, fuiteY, rayon * 0.8);
+    degrade.addColorStop(0, "rgba(10, 0, 30, 0)");
+    degrade.addColorStop(1, "rgba(10, 0, 30, " + (0.85 * intensite) + ")");
+    ctx.fillStyle = degrade;
+    ctx.fillRect(0, 0, etat.largeur, etat.hauteur);
 }
 
 
@@ -756,8 +1048,24 @@ function update(temps) {
     updateShip();
 
     if (etat.partieCommencee && !etat.gameOver && !etat.pause) {
-        // Avancer (défilement vertical) : vitesse du niveau x turbo
-        const speedY = etat.speedY * etat.turboSpeed * etat.hauteur / 100;
+        // Hyper vitesse : compte à rebours (il ne tourne pas pendant la
+        // pause, puisqu'on est dans le "if" de la partie en cours)
+        if (etat.hyper) {
+            etat.hyperRestant -= dt;
+            majJauge();
+            if (etat.hyperRestant <= 0) {
+                terminerHyper();
+            }
+        }
+        // hyperFacteur se rapproche de sa cible un peu à chaque image :
+        // la vitesse monte (ou redescend) en douceur au lieu de sauter.
+        const cible = etat.hyper ? HYPER_MULTIPLIER : 1;
+        etat.hyperFacteur += (cible - etat.hyperFacteur) * Math.min(1, dt * HYPER_TRANSITION);
+        animerEtoiles(dt);
+
+        // Avancer (défilement vertical) : vitesse du niveau x turbo x hyper
+        const speedY = etat.speedY * etat.turboSpeed * etat.hyperFacteur
+                       * etat.hauteur / 100;
         etat.currentOffsetY += speedY * timeFactor;
 
         // Chaque fois qu'on dépasse une ligne horizontale : +10 points
@@ -770,12 +1078,23 @@ function update(temps) {
             generateTilesCoordinates();
         }
 
-        // Tourner (défilement horizontal)
-        const speedX = etat.currentSpeedX * etat.largeur / 100;
-        etat.currentOffsetX += speedX * timeFactor;
+        if (etat.hyper) {
+            // Hyper vitesse : les touches sont ignorées et le vaisseau se
+            // recentre doucement sur la ligne droite (même principe que
+            // hyperFacteur : on se rapproche de la cible à chaque image).
+            const spacing = V_LINES_SPACING * etat.largeur;
+            const cibleX = -etat.colonneHyper * spacing;
+            etat.currentOffsetX += (cibleX - etat.currentOffsetX) * Math.min(1, dt * 6);
+        } else {
+            // Tourner (défilement horizontal)
+            const speedX = etat.currentSpeedX * etat.largeur / 100;
+            etat.currentOffsetX += speedX * timeFactor;
+            verifierItems();
+        }
     }
 
-    if (!etat.gameOver && !checkShipCollisions()) {
+    // Pendant l'hyper vitesse, le vaisseau est invincible
+    if (!etat.gameOver && !etat.hyper && !checkShipCollisions()) {
         declencherGameOver();
     }
 
@@ -801,6 +1120,16 @@ function resetGame() {
     // (avant generateTilesCoordinates, qui s'en sert)
     finirTurbo();
     etat.turboCooldown = TURBO_COOLDOWN_DEPART;
+    // Items et hyper vitesse : tout repart de zéro
+    etat.items = [];
+    etat.jauge = 0;
+    etat.hyper = false;
+    etat.hyperRestant = 0;
+    etat.hyperFacteur = 1;
+    etat.ligneDroiteFinY = -1;
+    etat.etoiles = [];
+    arreterSon("hyper");
+    majJauge();
     etat.tilesCoordinates = [];
     preFillTilesCoordinates();
     generateTilesCoordinates();
@@ -866,6 +1195,7 @@ function mettreEnPause() {
     }
     etat.pause = true;
     SONS.musique.element.pause(); // pause() sans revenir au début
+    SONS.hyper.element.pause();
     afficherMenu("", "PAUSE");
 }
 
@@ -874,6 +1204,10 @@ function reprendre() {
     cacherMenu();
     if (!etat.sonCoupe) {
         SONS.musique.element.play().catch(function () {});
+        // Le son d'hyper vitesse reprend là où il s'était arrêté
+        if (etat.hyper) {
+            SONS.hyper.element.play().catch(function () {});
+        }
     }
 }
 
