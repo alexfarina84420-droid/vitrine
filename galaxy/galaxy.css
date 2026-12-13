@@ -125,6 +125,20 @@ body {
     max-height: none;
 }
 
+/* Effet hyper vitesse : une copie du fond (::before) placée sous le
+   canvas, qui grossit quand la variable --hyper monte de 0 à 1 (réglée
+   par galaxy.js). "inherit" reprend le fond du thème choisi.
+   transform est géré par la carte graphique : l'effet reste fluide. */
+.jeu::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    transform: scale(calc(1 + var(--hyper, 0) * 0.25));
+    transform-origin: 50% 35%; /* centré sur le point de fuite */
+    will-change: transform;
+}
+
 #ecran {
     position: absolute;
     inset: 0;
@@ -167,6 +181,23 @@ body {
     height: 100%;
     background: var(--galaxy-bleu);
     transition: width 0.2s linear;
+}
+
+/* Jauge verte des items (hyper vitesse) */
+.hud-barre-hyper .hud-barre-remplie {
+    background: #39ff14;
+    box-shadow: 0 0 6px #39ff14;
+}
+
+/* Pendant l'hyper vitesse, la jauge se vide en clignotant */
+.hud-barre-hyper .en-hyper {
+    transition: none;
+    animation: clignoter 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes clignoter {
+    from { opacity: 1; }
+    to { opacity: 0.35; }
 }
 
 
