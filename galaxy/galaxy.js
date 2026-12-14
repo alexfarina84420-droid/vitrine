@@ -205,6 +205,7 @@ const etat = {
     colonneHyper: 0,        // colonne de la ligne droite (index de tuile)
     ligneDroiteFinY: -1,    // jusqu'à cette ligne, la piste est générée tout droit
     etoiles: [],            // traits de l'effet visuel : { angle, distance }
+    jaugeAffichee: "",      // largeur actuelle de la jauge verte (majJauge)
     intensiteAffichee: -1,  // dernière intensité envoyée au CSS (évite de
                             // modifier le style à chaque image pour rien)
     shipCoordinates: [[0, 0], [0, 0], [0, 0]], // les 3 coins du vaisseau
@@ -297,6 +298,10 @@ function jouerSon(nom) {
     if (etat.sonCoupe) {
         return;
     }
+    // Son court déjà décodé : on passe par la Web Audio API (voir plus bas)
+    if (jouerSonCourt(nom)) {
+        return;
+    }
     const son = SONS[nom];
     son.element.volume = son.volume;
     son.element.currentTime = 0; // revient au début si le son jouait déjà
@@ -314,6 +319,108 @@ function arreterSon(nom) {
     SONS[nom].element.currentTime = 0;
 }
 
+/* Sons courts et fréquents : Web Audio API
+   Sur mobile, relancer un <audio> (currentTime = 0 puis play()) oblige
+   le navigateur à revenir au début du fichier MP3 et à relancer son
+   lecteur : ça peut bloquer le jeu une fraction de seconde, à chaque
+   tuile turbo ou item ramassé. La Web Audio API fait autrement : le son
+   est décodé UNE fois en mémoire (un "tampon"), puis chaque lecture est
+   quasi gratuite. On la garde pour les sons courts et fréquents ; la
+   musique, les voix et les sons de l'hyper vitesse (qu'on met en pause)
+   restent des <audio>. */
+const SONS_COURTS = ["boost", "item", "niveau", "vitesse"];
+
+// Le "contexte audio" est la table de mixage de la Web Audio API.
+// Il est créé une seule fois, dans preparerAudio().
+let contexteAudio = null;
+// Sons décodés, rangés par chemin du fichier (ex. "sons/boost.mp3")
+const tamponsAudio = {};
+// Dernière lecture de chaque son court, pour pouvoir l'arrêter
+const lecturesEnCours = {};
+
+/**
+ * Crée le contexte audio s'il n'existe pas encore, et le réveille.
+ * Les navigateurs le laissent "suspendu" (muet) tant que le joueur n'a
+ * pas touché la page : on rappelle donc cette fonction à chaque clic
+ * sur START ou sur reprendre.
+ */
+function preparerAudio() {
+    if (!contexteAudio) {
+        // webkitAudioContext : ancien nom utilisé par Safari
+        const ContexteAudio = window.AudioContext || window.webkitAudioContext;
+        if (!ContexteAudio) {
+            return; // navigateur trop ancien : les <audio> prendront le relais
+        }
+        contexteAudio = new ContexteAudio();
+    }
+    if (contexteAudio.state === "suspended") {
+        contexteAudio.resume().catch(function () {});
+    }
+}
+
+/**
+ * Télécharge et décode les sons courts d'un dossier de thème.
+ * fetch() récupère le fichier, decodeAudioData() le transforme en son
+ * prêt à jouer. En cas d'erreur, le son n'est pas dans tamponsAudio et
+ * jouerSon() utilise simplement l'élément <audio>.
+ *
+ * @param {string} dossier - ex. "sons/blackhole/"
+ */
+function chargerSonsCourts(dossier) {
+    if (!contexteAudio) {
+        return;
+    }
+    SONS_COURTS.forEach(function (nom) {
+        const chemin = dossier + SONS[nom].element.dataset.fichier;
+        if (tamponsAudio[chemin]) {
+            return; // déjà chargé (thème déjà choisi plus tôt)
+        }
+        fetch(chemin)
+            .then(function (reponse) { return reponse.arrayBuffer(); })
+            .then(function (donnees) { return contexteAudio.decodeAudioData(donnees); })
+            .then(function (tampon) { tamponsAudio[chemin] = tampon; })
+            .catch(function () {
+                // pas grave : ce son sera joué avec <audio>
+            });
+    });
+}
+
+/**
+ * Joue un son court avec la Web Audio API, s'il est prêt.
+ * Comme avec <audio>, une nouvelle lecture coupe la précédente.
+ *
+ * @param {string} nom - nom du son dans l'objet SONS
+ * @returns {boolean} true si le son a été joué, false sinon (pas un son
+ *   court, pas encore décodé, ou Web Audio indisponible)
+ */
+function jouerSonCourt(nom) {
+    if (!contexteAudio || !etat.theme || !SONS_COURTS.includes(nom)) {
+        return false;
+    }
+    const chemin = THEMES[etat.theme].dossierSons + SONS[nom].element.dataset.fichier;
+    const tampon = tamponsAudio[chemin];
+    if (!tampon) {
+        return false;
+    }
+    // On coupe la lecture précédente de ce son (try : stop() lève une
+    // erreur si elle était déjà finie, ce qui n'a aucune importance)
+    if (lecturesEnCours[nom]) {
+        try { lecturesEnCours[nom].stop(); } catch (erreur) { /* rien */ }
+    }
+    // Une "source" se joue une seule fois : on en crée une à chaque
+    // lecture (c'est prévu pour, et c'est très léger). Le "gain" règle
+    // le volume. Chemin du son : source -> volume -> haut-parleurs.
+    const source = contexteAudio.createBufferSource();
+    source.buffer = tampon;
+    const volume = contexteAudio.createGain();
+    volume.gain.value = SONS[nom].volume;
+    source.connect(volume);
+    volume.connect(contexteAudio.destination);
+    source.start();
+    lecturesEnCours[nom] = source;
+    return true;
+}
+
 
 /* ---------------------------------------------------------------------
    5. TAILLE DE L'ÉCRAN
@@ -323,7 +430,10 @@ function arreterSon(nom) {
    n'en tient pas compte, le dessin est flou.
    --------------------------------------------------------------------- */
 function adapterTaille() {
-    const ratio = window.devicePixelRatio || 1;
+    // Plafonné à 2 : sur les téléphones à 3 pixels réels par pixel CSS,
+    // le canvas aurait 2,25 fois plus de pixels à dessiner à chaque image
+    // pour une différence invisible à l'oeil sur un jeu en mouvement.
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
     // Taille affichée, en pixels CSS
     etat.largeur = canvas.clientWidth;
     etat.hauteur = canvas.clientHeight;
@@ -761,7 +871,15 @@ function majJauge() {
     } else {
         remplissage = etat.jauge / ITEMS_POUR_HYPER;
     }
-    hudHyper.style.width = (remplissage * 100) + "%";
+    // Arrondi au pourcent : pendant l'hyper vitesse cette fonction est
+    // appelée à chaque image, et modifier le style oblige le navigateur
+    // à recalculer la page. On ne le fait donc que si la barre bouge
+    // vraiment (1 % de la jauge, soit environ 1 pixel).
+    const largeur = Math.round(remplissage * 100) + "%";
+    if (largeur !== etat.jaugeAffichee) {
+        hudHyper.style.width = largeur;
+        etat.jaugeAffichee = largeur;
+    }
     // classList.toggle(classe, condition) : ajoute la classe si la
     // condition est vraie, l'enlève sinon (la barre clignote en CSS)
     hudHyper.classList.toggle("en-hyper", etat.hyper);
@@ -971,26 +1089,16 @@ function dessiner() {
         remplirForme([[x1, y1], [x1, y2], [x2, y2], [x2, y1]], couleur);
     }
 
-    // Items verts : un petit losange au centre de leur tuile, avec un
-    // halo lumineux (shadowBlur). Les coordonnées à virgule (x + 0.5)
-    // donnent le centre de la tuile, et la perspective réduit tout
-    // seul les items lointains.
-    ctx.shadowColor = COULEUR_ITEM;
-    ctx.shadowBlur = 12;
+    // Items verts : un petit losange au centre de leur tuile, entouré
+    // d'un halo. Le halo est un 2e losange plus grand et à moitié
+    // transparent, dessiné dessous : le flou "shadowBlur" faisait le
+    // même effet mais coûtait très cher sur téléphone à chaque image.
     for (const [tiX, tiY] of etat.items) {
-        const cx = tiX + 0.5;
-        const cy = tiY + 0.5;
-        const coins = [
-            [cx, cy - ITEM_TAILLE],   // bas
-            [cx - ITEM_TAILLE, cy],   // gauche
-            [cx, cy + ITEM_TAILLE],   // haut
-            [cx + ITEM_TAILLE, cy],   // droite
-        ].map(function ([x, y]) {
-            return getTileCoordinates(x, y); // grille -> écran à plat
-        });
-        remplirForme(coins, COULEUR_ITEM);
+        ctx.globalAlpha = 0.35;
+        remplirForme(losangeItem(tiX, tiY, ITEM_TAILLE * 1.7), COULEUR_ITEM);
+        ctx.globalAlpha = 1;
+        remplirForme(losangeItem(tiX, tiY, ITEM_TAILLE), COULEUR_ITEM);
     }
-    ctx.shadowBlur = 0; // sinon le halo s'appliquerait au reste
 
     // Vaisseau
     remplirForme(etat.shipCoordinates, etat.couleurVaisseau);
@@ -1046,8 +1154,32 @@ function nouvelleEtoile() {
 }
 
 /**
- * Dessine l'effet hyper vitesse : traits lumineux et bords assombris.
- * Le zoom du fond est fait en CSS (variable --hyper, voir galaxy.css).
+ * Calcule les 4 coins d'un losange centré sur une tuile, prêts à
+ * dessiner. Les coordonnées à virgule (x + 0.5) donnent le centre de la
+ * tuile, et la perspective réduit toute seule les items lointains.
+ *
+ * @param {number} tiX - colonne de la tuile
+ * @param {number} tiY - ligne de la tuile
+ * @param {number} taille - demi-diagonale du losange, en tuiles
+ * @returns {number[][]} les 4 coins [x, y] à l'écran
+ */
+function losangeItem(tiX, tiY, taille) {
+    const cx = tiX + 0.5;
+    const cy = tiY + 0.5;
+    return [
+        [cx, cy - taille],   // bas
+        [cx - taille, cy],   // gauche
+        [cx, cy + taille],   // haut
+        [cx + taille, cy],   // droite
+    ].map(function ([x, y]) {
+        return getTileCoordinates(x, y); // grille -> écran à plat
+    });
+}
+
+/**
+ * Dessine l'effet hyper vitesse : éclair et traits lumineux.
+ * Le zoom du fond et les bords assombris sont faits en CSS (variable
+ * --hyper, voir galaxy.css).
  */
 function dessinerEffetHyper() {
     const intensite = intensiteHyper();
@@ -1087,15 +1219,6 @@ function dessinerEffetHyper() {
     }
     ctx.stroke();
 
-    // 2. Bords assombris (vignette) : un dégradé en cercle, transparent
-    //    autour du point de fuite et sombre vers les côtés de l'écran.
-    const rayon = Math.max(etat.largeur, etat.hauteur);
-    const degrade = ctx.createRadialGradient(fuiteX, fuiteY, rayon * 0.2,
-                                             fuiteX, fuiteY, rayon * 0.8);
-    degrade.addColorStop(0, "rgba(10, 0, 30, 0)");
-    degrade.addColorStop(1, "rgba(10, 0, 30, " + (0.85 * intensite) + ")");
-    ctx.fillStyle = degrade;
-    ctx.fillRect(0, 0, etat.largeur, etat.hauteur);
 }
 
 
@@ -1278,6 +1401,7 @@ function mettreEnPause() {
 
 function reprendre() {
     etat.pause = false;
+    preparerAudio();
     cacherMenu();
     if (!etat.sonCoupe) {
         SONS.musique.element.play().catch(function () {});
@@ -1299,6 +1423,9 @@ function onMenuBoutonPresse() {
         reprendre();
         return;
     }
+
+    // Le clic du joueur autorise le son : on réveille la Web Audio API
+    preparerAudio();
 
     // Coupe la voix d'introduction si elle n'est pas finie
     arreterSon("intro");
@@ -1380,6 +1507,9 @@ function appliquerTheme(nom) {
         son.element.pause();
         son.element.src = theme.dossierSons + son.element.dataset.fichier;
     });
+    // Sons courts : décodés à l'avance pour la Web Audio API
+    preparerAudio();
+    chargerSonsCourts(theme.dossierSons);
 
     try {
         localStorage.setItem(CLE_THEME, nom);
@@ -1519,6 +1649,10 @@ function basculerSon() {
         // On coupe tous les sons en cours
         Object.keys(SONS).forEach(function (nom) {
             SONS[nom].element.pause();
+        });
+        // ... y compris les sons courts joués par la Web Audio API
+        Object.values(lecturesEnCours).forEach(function (source) {
+            try { source.stop(); } catch (erreur) { /* déjà fini */ }
         });
     } else if (etat.partieCommencee && !etat.gameOver && !etat.pause) {
         SONS.musique.element.play().catch(function () {});
