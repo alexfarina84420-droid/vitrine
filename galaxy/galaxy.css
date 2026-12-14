@@ -147,6 +147,24 @@ body {
     display: block;
 }
 
+/* Hyper vitesse : bords assombris (vignette), posés sur le canvas.
+   Un dégradé en cercle, transparent autour du point de fuite et sombre
+   vers les coins. Il est dessiné une seule fois par le navigateur ;
+   seule son opacité suit --hyper (0 = invisible, 1 = effet maximal).
+   Avant, le dégradé était recalculé sur tout le canvas à chaque image,
+   ce qui ralentissait fortement les téléphones pendant l'hyper vitesse.
+   Changer l'opacité, au contraire, ne coûte presque rien. */
+.vignette-hyper {
+    position: absolute;
+    inset: 0;
+    pointer-events: none; /* les doigts passent au travers */
+    background: radial-gradient(circle at 50% 35%,
+                                rgba(10, 0, 30, 0) 34%,
+                                rgba(10, 0, 30, 0.6) 100%);
+    opacity: var(--hyper, 0);
+    will-change: opacity;
+}
+
 
 /* ---------------------------------------------------------------------
    4. TABLEAU DE SCORE (HUD)
@@ -285,12 +303,12 @@ body {
     justify-content: center;
     border: 2px solid rgba(183, 155, 255, 0.55);
     border-radius: 50%;
-    background: rgba(138, 92, 255, 0.18);
+    /* Fond un peu plus opaque à la place d'un flou (backdrop-filter) :
+       flouter le jeu qui bouge derrière les flèches, à chaque image,
+       ralentissait les téléphones. */
+    background: rgba(138, 92, 255, 0.28);
     color: #fff;
     z-index: 1;
-    /* backdrop-filter : léger flou de ce qu'il y a derrière (effet verre) */
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
     transition: transform 0.08s, background-color 0.08s;
 }
 
