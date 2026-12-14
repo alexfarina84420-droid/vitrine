@@ -1,0 +1,68 @@
+[
+    {
+        "nom": "Margherita",
+        "ingredients": "Sauce tomate, mozzarella fior di latte, basilic frais, huile d'olive",
+        "prix": 10.0,
+        "vegetarienne": true
+    },
+    {
+        "nom": "Méditerranéenne",
+        "ingredients": "Sauce tomate, mozzarella, aubergines et courgettes grillées, poivrons, olives noires, herbes de Provence",
+        "prix": 13.5,
+        "vegetarienne": true
+    },
+    {
+        "nom": "Napolitaine",
+        "ingredients": "Sauce tomate, mozzarella, filets d'anchois, câpres, olives noires, origan",
+        "prix": 12.5,
+        "vegetarienne": false
+    },
+    {
+        "nom": "Provençale",
+        "ingredients": "Sauce tomate, oignons confits, filets d'anchois, olives noires, filet d'huile d'olive (recette traditionnelle sans fromage)",
+        "prix": 12.0,
+        "vegetarienne": false
+    },
+    {
+        "nom": "Al Tonno",
+        "ingredients": "Sauce tomate, mozzarella, miettes de thon à l'huile, oignons rouges, olives, persillade",
+        "prix": 13.5,
+        "vegetarienne": false
+    },
+    {
+        "nom": "Frutti di Mare",
+        "ingredients": "Sauce tomate, mozzarella, cocktail de fruits de mer (moules, crevettes, calamars), ail, persil frais, citron",
+        "prix": 15.0,
+        "vegetarienne": false
+    },
+    {
+        "nom": "Bandolaise",
+        "ingredients": "Crème fraîche, mozzarella, saumon fumé, aneth fraîche, rondelles de citron",
+        "prix": 14.5,
+        "vegetarienne": false
+    },
+    {
+        "nom": "Riviera",
+        "ingredients": "Sauce tomate, mozzarella, chiffonnade de jambon cru, roquette fraîche, copeaux de parmesan, tomates cerises",
+        "prix": 14.0,
+        "vegetarienne": false
+    },
+    {
+        "nom": "Romaine",
+        "ingredients": "Sauce tomate, mozzarella, épaule, olives noires",
+        "prix": 12.0,
+        "vegetarienne": false
+    },
+    {
+        "nom": "Royale",
+        "ingredients": "Sauce tomate, mozzarella, épaule, champignons frais, œuf, olives noires",
+        "prix": 13.0,
+        "vegetarienne": false
+    },
+    {
+        "nom": "La Française (uniquement les soirs de match)",
+        "ingredients": "Sauce tomate, épaule, champignons frais, emmental, olives noires",
+        "prix": 10.0,
+        "vegetarienne": false
+    }
+]

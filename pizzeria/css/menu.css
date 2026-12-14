@@ -1,0 +1,236 @@
+/* =====================================================================
+   PIZZA DU SUD : STYLE DE LA PAGE MENU
+   ---------------------------------------------------------------------
+   Repris du projet Django d'origine (menu/static/menu/style.css).
+   Ajouts : les icônes sont des SVG intégrés (plus de Bootstrap Icons
+   chargé depuis un autre site) et une adaptation aux petits écrans en
+   bas du fichier.
+   ===================================================================== */
+
+/* Couleurs de la charte, réutilisées partout avec var(--couleur...) */
+:root {
+    --couleur-doree: #E5A93C;
+    --couleur-creme: #f8f5e4ee;
+    --couleur-marron: #6c4129;
+    --couleur-bleue: #194c79;
+}
+
+body {
+    background: rgba(0, 0, 0, 0.847) url("../images/menu_background.jpg") no-repeat center center fixed;
+    background-size: cover;
+    color: #F5EBE0;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    /* Colonne qui fait au moins toute la hauteur de l'écran : le pied
+       de page reste ainsi collé en bas même si le menu est court. */
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.contenu-site {
+    flex: 1; /* prend toute la place libre entre l'en-tête et le pied */
+}
+
+/* ---------------------------------------------------------------------
+   EN-TÊTE : logo à gauche, liens à droite
+   --------------------------------------------------------------------- */
+.barre-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 30px;
+    background-color: var(--couleur-creme);
+}
+
+.liens-nav {
+    display: flex;
+    align-items: center;
+    gap: 15px; /* espace entre les mots et les barres verticales */
+}
+
+.liens-nav a {
+    color: var(--couleur-bleue);
+    text-decoration: none;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.liens-nav a:hover,
+.liens-nav a.actif {
+    color: var(--couleur-doree);
+}
+
+.liens-nav a.actif {
+    font-weight: 700;
+}
+
+.separateur {
+    color: var(--couleur-marron);
+    font-weight: 300;
+}
+
+.petit-logo {
+    display: block;
+    height: 60px;
+}
+
+/* ---------------------------------------------------------------------
+   LISTE DES PIZZAS
+   --------------------------------------------------------------------- */
+h1 {
+    background-color: var(--couleur-doree);
+    padding: 8px 20px;
+    display: inline;
+}
+
+.titre-menu {
+    margin: 45px 0;
+}
+
+.liste-menu {
+    margin-left: 70px;
+    margin-bottom: 45px;
+    background-color: rgba(18, 30, 49, 0.452);
+    padding: 5px;
+}
+
+.pizza {
+    margin: 30px 0;
+}
+
+.pizza-nom {
+    font-weight: bold;
+    font-size: 20px;
+    display: inline-block;
+    width: 350px;
+}
+
+.pizza-prix {
+    color: var(--couleur-doree);
+    font-weight: 700;
+    font-size: 20px;
+    margin-left: 8px;
+    display: inline-block;
+    text-align: right;
+    width: 70px;
+}
+
+.pizza-ingredients {
+    color: var(--couleur-creme);
+    font-size: 14px;
+    margin-top: 4px;
+    display: block;
+    width: 320px;
+}
+
+.pastille-vege {
+    background-color: var(--couleur-doree);
+    color: black;
+    font-weight: bold;
+    font-size: 9px;
+    padding: 3px 8px;
+    margin-top: 4px;
+    display: inline-block;
+    border-radius: 8px;
+}
+
+/* ---------------------------------------------------------------------
+   PIED DE PAGE : adresse, téléphone, horaires, réseaux
+   --------------------------------------------------------------------- */
+footer {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background-color: var(--couleur-creme);
+    padding: 5px 10px;
+    min-height: 100px;
+    color: black;
+}
+
+footer h3,
+footer p {
+    margin: 5px 0;
+}
+
+footer a {
+    color: inherit;          /* même couleur que le texte autour */
+    text-decoration: none;   /* pas de soulignement */
+}
+
+footer a:hover {
+    opacity: 0.8;
+}
+
+/* Icônes SVG : même taille que le texte, couleur bleue de la charte.
+   "currentColor" dans le SVG reprend cette couleur. */
+.icone {
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    color: var(--couleur-bleue);
+}
+
+.reseaux {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ---------------------------------------------------------------------
+   PETITS ÉCRANS (téléphones) : ajout par rapport à la version Django.
+   Les largeurs fixes (350 px + 70 px) dépassaient de l'écran.
+   --------------------------------------------------------------------- */
+@media (max-width: 700px) {
+    .barre-nav {
+        flex-direction: column;
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .liens-nav {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        font-size: 14px;
+    }
+
+    .titre-menu {
+        text-align: center;
+    }
+
+    .liste-menu {
+        margin: 0 10px 30px;
+        padding: 5px 15px;
+    }
+
+    /* Nom et prix sur la même ligne, aux deux extrémités */
+    .pizza {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+    }
+
+    .pizza-nom {
+        width: auto;
+        flex: 1;
+        font-size: 18px;
+    }
+
+    .pizza-prix {
+        width: auto;
+        font-size: 18px;
+    }
+
+    .pizza-ingredients {
+        width: 100%;
+    }
+
+    footer {
+        flex-direction: column;
+        gap: 10px;
+        padding: 15px 10px;
+        text-align: center;
+    }
+}

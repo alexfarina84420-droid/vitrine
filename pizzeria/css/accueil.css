@@ -1,0 +1,60 @@
+/* =====================================================================
+   PIZZA DU SUD : STYLE DE L'ACCUEIL ET DE LA PAGE RÉSERVATION
+   ---------------------------------------------------------------------
+   Repris du projet Django d'origine (main/static/main/style.css).
+   Seul changement : la police Montserrat est servie par le site
+   lui-même (dossier polices/) au lieu de Google Fonts, car la politique
+   de sécurité du site (CSP, dans .htaccess) bloque les ressources
+   venant d'autres sites.
+   ===================================================================== */
+
+/* Police Montserrat (licence libre OFL, voir polices/OFL-Montserrat.txt).
+   C'est une police "variable" : un seul fichier contient toutes les
+   graisses, de 100 (très fin) à 900 (très gras). */
+@font-face {
+    font-family: "Montserrat";
+    src: url("../polices/Montserrat-latin.woff2") format("woff2");
+    font-weight: 100 900;
+    /* "swap" : en attendant la police, le texte s'affiche avec une
+       police de secours au lieu de rester invisible. */
+    font-display: swap;
+}
+
+body {
+    /* Image de fond qui couvre tout l'écran et ne défile pas */
+    background: #000 url("../images/black_background.jpg") no-repeat center center fixed;
+    background-size: cover;
+    margin: 0;
+    font-family: "Montserrat", sans-serif;
+}
+
+/* Bloc centré au milieu de l'écran (logo + lien "Voir le menu") */
+.centre {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+a {
+    display: block;
+    text-align: center;
+    color: #908a7f;
+    font-weight: 400;
+    margin-top: 30px;
+    font-size: 18px;
+}
+
+.logo {
+    width: 400px;
+    /* Sur un petit écran, le logo ne dépasse jamais 80 % de la largeur */
+    max-width: 80vw;
+    display: block;
+}
+
+/* Page réservation : l'affiche prend toute la largeur */
+.affiche-reservation {
+    display: block;
+    margin: 0 auto;
+    width: 100%;
+}

@@ -1,0 +1,18 @@
+# =====================================================================
+# DOSSIER DES DONNÉES DE LA PIZZERIA : ACCÈS INTERDIT DEPUIS LE WEB
+# ---------------------------------------------------------------------
+# Le fichier pizzas.json est lu par menu/index.php, qui affiche le menu.
+# Inutile de le rendre lisible par une URL : seul le script PHP, qui
+# tourne sur le serveur, y a accès.
+# =====================================================================
+
+# Apache 2.4 (version actuelle)
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+
+# Apache 2.2 (ancienne version, au cas où)
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>
