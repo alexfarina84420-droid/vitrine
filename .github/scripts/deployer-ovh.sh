@@ -168,7 +168,8 @@ git -C "$DOSSIER_DEPOT" ls-files -z \
 
 # Numéros de version automatiques : dans la COPIE à publier (pas dans
 # le dépôt), chaque "?v=3" des pages HTML et des scripts devient
-# "?v=<identifiant du commit>", ex. "?v=a1b2c3d". Chaque déploiement
+# "?v=<identifiant du commit>", ex. "?v=a1b2c3d" (pages PHP comprises,
+# comme le menu de la pizzeria). Chaque déploiement
 # change donc l'adresse des CSS/JS, et les navigateurs prennent la
 # nouvelle version sans qu'il faille penser à augmenter le numéro à la
 # main. GITHUB_SHA est fourni par GitHub Actions ; sans lui (lancement
@@ -178,7 +179,7 @@ VERSION="${GITHUB_SHA:-}"
 VERSION="${VERSION:0:7}"
 if [[ "$VERSION" =~ ^[0-9a-f]{7}$ ]]; then
     find "$DOSSIER_A_PUBLIER" -path "$DOSSIER_A_PUBLIER/pyodide" -prune -o \
-        -type f \( -name '*.html' -o -name '*.js' \) -print0 \
+        -type f \( -name '*.html' -o -name '*.js' -o -name '*.php' \) -print0 \
         | xargs -0 --no-run-if-empty sed -i -E "s/\?v=[0-9]+\b/?v=$VERSION/g"
     echo "Numéros de version des CSS/JS remplacés par $VERSION."
 fi

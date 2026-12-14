@@ -54,6 +54,10 @@
 # ---------------------------------------------------------------------
 Options -Indexes
 
+# Page ouverte quand l'adresse se termine par un dossier ("/pizzeria/menu/") :
+# index.html, ou à défaut index.php (le menu de la pizzeria est en PHP).
+DirectoryIndex index.html index.php
+
 # ---------------------------------------------------------------------
 # 3 bis. Fichiers qui ne doivent jamais être lisibles depuis le web
 #   - les fichiers "cachés" (nom qui commence par un point), comme

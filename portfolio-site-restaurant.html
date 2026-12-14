@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Projet : site web de pizzeria réalisé en Python / Django.">
+    <meta name="description" content="Projet : site web de pizzeria réalisé en Python / Django, puis migré en PHP.">
     <meta name="theme-color" content="#0d1117">
     <title>Site web pour un restaurant | Alexandre Farina</title>
     <!-- "?v=3" : numéro de version, qui force les navigateurs à recharger le
@@ -59,6 +59,7 @@
                     <li>CSS</li>
                     <li>Django</li>
                     <li>Python</li>
+                    <li>PHP</li>
                 </ul>
             </div>
         </section>
@@ -72,10 +73,12 @@
                     <p>J'ai réalisé ce projet dans le cadre de ma formation en Python (cf. Jonathan Roux, Udemy).</p>
                     <p>L'objectif était de pratiquer Python en réalisant d'abord un programme fonctionnel permettant d'afficher les différentes pizzas, les ingrédients, les prix, tout en rendant les modifications futures faciles pour le restaurant.</p>
                     <p>Dans un second temps, j'ai appris les bases en HTML et CSS pour donner vie à ce projet, en mettant en forme le menu dans un design moderne et correspondant aux standards attendus dans le milieu de la pizzeria.</p>
+                    <p>Le site tournait d'abord en Django sur PythonAnywhere. Je l'ai ensuite migré sur mon propre hébergement, qui ne fait pas tourner Python : la partie serveur est réécrite en PHP (lecture de la carte et tri par prix), et la carte reste modifiable en changeant un simple fichier de données. J'en ai profité pour adapter le menu aux écrans de téléphone.</p>
                 </div>
                 <div class="projet-visuel">
-                    <a href="https://alexandrefarina.pythonanywhere.com/" target="_blank" rel="noopener"><img src="pizza_du_sud_miniature.png" alt="Aperçu du site de la pizzeria Pizza du Sud"></a>
-                    <a class="bouton bouton-plein" href="https://alexandrefarina.pythonanywhere.com/" target="_blank" rel="noopener">Consulter le projet ↗</a>
+                    <!-- Le site de la pizzeria est hébergé ici même, dans le dossier pizzeria/ -->
+                    <a href="pizzeria/"><img src="pizza_du_sud_miniature.png" alt="Aperçu du site de la pizzeria Pizza du Sud"></a>
+                    <a class="bouton bouton-plein" href="pizzeria/">Consulter le projet →</a>
                 </div>
             </div>
         </section>
