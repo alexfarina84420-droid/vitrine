@@ -95,7 +95,7 @@ const COULEUR_TURBO = "#7300ff";  // violet UV, (0.45, 0, 1) dans Kivy
 // Pendant les 3 phases, on ne peut ni tourner ni perdre.
 const ITEM_FREQUENCY = 12;        // 1 chance sur 12 qu'une tuile porte un item
 const ITEM_TAILLE = 0.18;         // demi-taille du losange, en part de tuile
-const ITEMS_POUR_HYPER = 20;      // items à ramasser pour remplir la jauge
+const ITEMS_POUR_HYPER = 5;      // items à ramasser pour remplir la jauge
 const HYPER_PREPARATION = 3;      // 1. durée de la préparation, en secondes
 const HYPER_PREPARATION_MULT = 1.5; //  vitesse atteinte à la fin de la préparation
 const HYPER_DURATION = 5;         // 2. durée du boom (vitesse maximale)
