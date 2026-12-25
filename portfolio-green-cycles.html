@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Projet en cours : site web et application de devis pour Green Cycles, réparation de vélos à domicile.">
+    <meta name="description" content="Projet en cours : site web de Green Cycles, réparation de vélos à domicile.">
     <meta name="theme-color" content="#0d1117">
-    <title>Green Cycles, site web et application de devis | Alexandre Farina</title>
+    <title>Green Cycles, site web | Alexandre Farina</title>
     <!-- "?v=3" : numéro de version, qui force les navigateurs à recharger le
          fichier au lieu de garder l'ancienne version en mémoire (cache).
          Plus besoin de l'augmenter à la main : au déploiement, le script
@@ -53,40 +53,48 @@
             <div class="conteneur">
                 <a class="lien-retour" href="index.html#projets">← cd ../projets</a>
                 <p class="section-label">// portfolio</p>
-                <h1>Green Cycles</h1>
+                <h1>Green Cycles, site web</h1>
                 <!-- Pastille d'état : à retirer quand le projet sera terminé -->
                 <p class="carte-statut"><span class="badge">en développement</span></p>
                 <ul class="etiquettes" aria-label="Technologies utilisées">
                     <li>HTML</li>
                     <li>CSS</li>
-                    <li>JavaScript</li>
-                    <li>Application web (PWA)</li>
+                    <li>GitHub Actions</li>
                 </ul>
             </div>
         </section>
 
         <!-- =========================================================
              CORPS DU PROJET : description à gauche, logo et captures à droite.
-             PRÉ-FICHE : texte court en attendant la fiche complète
-             (choix techniques, lien vers le site quand il sera ouvert).
+             L'application de devis a sa propre fiche :
+             portfolio-green-devis.html
              ========================================================= -->
         <section class="section">
             <div class="conteneur projet-corps">
                 <div class="projet-texte">
-                    <p>Green Cycles est mon activité de réparation de vélos à domicile. J'en développe les deux outils numériques.</p>
-                    <p><strong>Le site web</strong>, <strong>www.green-cycles.fr</strong>, présente les services et les tarifs. Il est déjà en ligne, mais protégé par un mot de passe le temps du développement.</p>
-                    <p><strong>L'application de devis</strong> s'utilise sur le terrain, depuis un téléphone, pour établir rapidement un devis simple chez le client.</p>
-                    <p>Une présentation plus détaillée arrivera prochainement.</p>
+                    <p>Green Cycles est mon activité autour du vélo : réparer, donner une seconde vie et transmettre. J'en développe le site web, <strong>www.green-cycles.fr</strong>, déjà en ligne mais protégé par un mot de passe le temps du développement.</p>
+                    <p>Le site présente l'activité :</p>
+                    <!-- Liste au style "terminal" : chaque ligne commence par ">" -->
+                    <div class="resultat">
+                        <ul>
+                            <li>la <strong>réparation et l'entretien à domicile</strong>, avec les prestations classées par partie du vélo ;</li>
+                            <li>les <strong>cours de mécanique</strong>, pour apprendre à entretenir et dépanner son propre vélo, même en partant de zéro ;</li>
+                            <li>la <strong>reprise de vélos</strong> inutilisés, remis en état pour une seconde vie.</li>
+                        </ul>
+                    </div>
+                    <p>Ce projet va plus loin que le code, car il accompagne la création d'une activité :</p>
+                    <div class="resultat">
+                        <ul>
+                            <li><strong>gestion de l'entreprise</strong> : définir les services, construire une grille de tarifs lisible et outiller les devis avec une <a href="portfolio-green-devis.html">application dédiée</a> ;</li>
+                            <li><strong>prospection</strong> : expliquer clairement l'offre, préparer le référencement local et rendre la prise de contact simple, surtout sur téléphone.</li>
+                        </ul>
+                    </div>
+                    <p>Côté technique, le site est volontairement léger : des pages HTML et CSS, presque pas de JavaScript, et une mise en ligne automatique chez l'hébergeur avec GitHub Actions.</p>
                 </div>
                 <div class="projet-visuel">
                     <img src="green-cycles-logo.svg" alt="Logo Green Cycles : un cycliste entouré de trois flèches vertes">
                     <img src="green-cycles-site.jpg" alt="Accueil du site Green Cycles : titre « On répare votre vélo » et les quatre services proposés">
-                    <!-- Deux captures de téléphone côte à côte (.captures-mobile dans
-                         style.css). Le client et la pièce affichés sont fictifs. -->
-                    <div class="captures-mobile">
-                        <img src="green-cycles-devis-prestations.jpg" alt="Application de devis : choix des prestations à cocher, avec le total en bas de l'écran">
-                        <img src="green-cycles-devis-total.jpg" alt="Application de devis : détail de la main-d'œuvre et des pièces, avec le total">
-                    </div>
+                    <img src="green-cycles-apprendre.jpg" alt="Partie du site consacrée aux cours de mécanique vélo">
                 </div>
             </div>
         </section>
