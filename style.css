@@ -985,6 +985,14 @@ html[data-theme="clair"] .icone-lune {
     margin-bottom: 20px;
 }
 
+/* Captures de téléphone (hautes et étroites) : deux colonnes de même
+   largeur, pour les afficher côte à côte au lieu de les empiler */
+.captures-mobile {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
 
 /* ---------------------------------------------------------------------
    8. PIED DE PAGE / CONTACT
