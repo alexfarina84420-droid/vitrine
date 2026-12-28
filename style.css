@@ -654,6 +654,20 @@ html[data-theme="clair"] .icone-lune {
     max-width: 640px;
 }
 
+/* Sous-étape : un bloc en retrait, rattaché à l'étape qui le contient.
+   Le trait vert à gauche montre qu'il dépend de cette étape. */
+.frise-sous-etape {
+    margin-top: 16px;
+    padding-left: 18px;
+    border-left: 2px solid var(--accent);
+}
+
+/* Titre plus petit que celui de l'étape (h3) pour garder la hiérarchie */
+.frise-sous-etape h4 {
+    font-size: 1.05rem;
+    margin: 0 0 4px;
+}
+
 /* ---- Projets : grille de cartes ---- */
 .grille-projets {
     display: grid;

@@ -99,6 +99,8 @@
              02. PARCOURS : frise chronologique.
              Pour ajouter une étape, copier un bloc <li> ... </li>.
              La classe "frise-objectif" met l'étape en vert.
+             Un bloc <div class="frise-sous-etape"> placé dans un <li>
+             ajoute une sous-étape, en retrait sous l'étape.
              ========================================================= -->
         <section class="section" id="parcours">
             <div class="conteneur">
@@ -107,18 +109,33 @@
                 <ol class="frise">
                     <li>
                         <p class="frise-etape">étape_01</p>
-                        <h3>Comptabilité / finance</h3>
-                        <p>Un premier métier fait de rigueur, de méthode et de chiffres.</p>
+                        <h3>Technicien cycle</h3>
+                        <p>Entretien et réparation de vélos, un métier que je retrouve aujourd'hui avec <a href="portfolio-green-cycles.html">Green Cycles</a>.</p>
                     </li>
                     <li>
                         <p class="frise-etape">étape_02</p>
+                        <h3>Comptabilité / finance</h3>
+                        <p>Un métier fait de rigueur, de méthode et de chiffres.</p>
+                        <!-- Sous-étape : apprentissage commencé pendant cette période -->
+                        <div class="frise-sous-etape">
+                            <h4>Intelligence artificielle</h4>
+                            <p>Début de mon apprentissage de l'IA, pour un usage professionnel et personnel.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <p class="frise-etape">étape_03</p>
                         <h3>Légion étrangère</h3>
                         <p>J'ai tout quitté pour m'engager : discipline, cohésion et dépassement de soi.</p>
                     </li>
                     <li>
-                        <p class="frise-etape">étape_03 · en cours</p>
-                        <h3>Formation développement &amp; cybersécurité</h3>
+                        <p class="frise-etape">étape_04 · en cours</p>
+                        <h3>Formation en développement Python et Linux</h3>
                         <p>Formation « Développeur Python » (certifiée en décembre 2026) et pratique de Linux, en parallèle de la préparation du concours de la Gendarmerie nationale.</p>
+                    </li>
+                    <li>
+                        <p class="frise-etape">étape_05 · en cours</p>
+                        <h3>Code agentique supervisé</h3>
+                        <p>Je pilote l'intelligence artificielle, en connaissant ses limites, pour développer des projets concrets comme <a href="portfolio-green-cycles.html">Green Cycles</a>.</p>
                     </li>
                     <li class="frise-objectif">
                         <p class="frise-etape">objectif</p>
