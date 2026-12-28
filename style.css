@@ -993,6 +993,48 @@ html[data-theme="clair"] .icone-lune {
     gap: 20px;
 }
 
+/* Présentation d'un écran sur toute la largeur : titre, phrase, capture.
+   Utilisé par la fiche de l'administration Green Cycles. */
+.ecran {
+    margin-bottom: 72px;
+}
+
+.ecran h2 {
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+}
+
+/* Largeur limitée : une ligne de texte trop longue est fatigante à lire */
+.ecran p {
+    max-width: 680px;
+    color: var(--texte-doux);
+    margin: 0 0 24px;
+}
+
+/* height: auto garde les proportions quand l'image rétrécit */
+.ecran img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--arrondi);
+    border: 1px solid var(--bordure);
+}
+
+/* Le dernier écran n'a pas besoin de marge : la section en a déjà une */
+.ecran:last-child {
+    margin-bottom: 0;
+}
+
+/* Mention au-dessus des captures (données fictives) */
+.ecran-note {
+    margin: 0 0 40px;
+    font-size: 0.9rem;
+    color: var(--texte-doux);
+}
+
+.ecran-note .badge {
+    margin: 0 6px 0 0;
+}
+
 
 /* ---------------------------------------------------------------------
    8. PIED DE PAGE / CONTACT
