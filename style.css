@@ -668,6 +668,17 @@ html[data-theme="clair"] .icone-lune {
     margin: 0 0 4px;
 }
 
+/* Texte important (ex. le mémoire) : couleur du texte principal,
+   plus contrastée que le gris des descriptions */
+.frise-sous-etape strong {
+    color: var(--texte);
+}
+
+/* Petit espace entre deux paragraphes qui se suivent */
+.frise-sous-etape p + p {
+    margin-top: 8px;
+}
+
 /* ---- Projets : grille de cartes ---- */
 .grille-projets {
     display: grid;
